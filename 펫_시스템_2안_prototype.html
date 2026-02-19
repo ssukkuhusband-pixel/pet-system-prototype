@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>운수좋은 날 - 펫 시스템 Plan B</title>
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#1a1a2e;font-family:-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#e0e0e0;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+
+/* ============================================================
+   GAME FRAME
+   ============================================================ */
+#game-frame{width:375px;height:100vh;max-height:812px;background:#0f0f23;border-radius:20px;box-shadow:0 0 60px rgba(0,0,0,.8),0 0 120px rgba(50,50,100,.15),inset 0 1px 0 rgba(255,255,255,.05);position:relative;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.05)}
+
+/* ============================================================
+   RESOURCE BAR
+   ============================================================ */
+.resource-bar{display:flex;justify-content:space-around;align-items:center;padding:10px 12px;background:linear-gradient(180deg,#1a1a3a,#0f0f23);border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;z-index:10}
+.resource-item{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 8px;background:rgba(255,255,255,.03);border-radius:8px;border:1px solid rgba(255,255,255,.04)}
+.resource-item .icon{font-size:15px}
+.resource-item .val{color:#fff;min-width:36px;text-align:right;transition:color .3s,transform .3s;display:inline-block}
+.resource-item .val.pop{animation:numberPop .4s ease}
+
+/* ============================================================
+   SUB TABS
+   ============================================================ */
+.sub-tabs{display:flex;padding:0 8px;background:#0f0f23;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.06)}
+.sub-tab{flex:1;padding:11px 4px;text-align:center;font-size:13px;font-weight:600;color:#555;border-bottom:2px solid transparent;transition:all .25s;position:relative}
+.sub-tab.active{color:#FFD700;border-bottom-color:#FFD700}
+.sub-tab:not(.active):hover{color:#888}
+.sub-tab.active::after{content:'';position:absolute;bottom:-1px;left:20%;width:60%;height:2px;background:#FFD700;filter:blur(4px)}
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+.main-content{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;scroll-behavior:smooth}
+.screen{display:none;flex-direction:column}
+.screen.active{display:flex}
+
+/* ============================================================
+   BOTTOM NAV
+   ============================================================ */
+.bottom-nav{display:flex;background:linear-gradient(0deg,#080816,#12122a);border-top:1px solid rgba(255,255,255,.08);flex-shrink:0;padding-bottom:2px}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px 6px;gap:3px;font-size:10px;font-weight:600;color:#888;transition:all .25s;position:relative;min-height:52px}
+.nav-btn.active{color:#FFD700}
+.nav-btn.active::before{content:'';position:absolute;top:0;left:25%;width:50%;height:2px;background:#FFD700;border-radius:0 0 2px 2px;box-shadow:0 0 8px rgba(255,215,0,.4)}
+.nav-btn .nav-icon{font-size:22px;line-height:1}
+
+/* ============================================================
+   PLACEHOLDER
+   ============================================================ */
+.placeholder-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;color:#444;padding:40px}
+.placeholder-screen .big-icon{font-size:64px;opacity:.3;animation:float 3s ease-in-out infinite}
+.placeholder-screen .msg{font-size:18px;font-weight:700;color:#555}
+.placeholder-screen .sub-msg{font-size:12px;color:#444;text-align:center;line-height:1.6}
+
+/* ============================================================
+   GACHA SCREEN
+   ============================================================ */
+.gacha-screen{padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px;overflow-y:auto;padding-bottom:24px}
+.gacha-banner{width:100%;height:170px;background:linear-gradient(135deg,#1a0a3a,#2a1050,#1a0a3a);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.gacha-banner::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:conic-gradient(from 0deg,transparent,rgba(255,215,0,.06) 10%,transparent 20%,rgba(192,57,43,.06) 30%,transparent 40%,rgba(155,89,182,.06) 50%,transparent 60%);animation:rotateSlow 10s linear infinite}
+.gacha-banner::after{content:'';position:absolute;bottom:0;left:0;right:0;height:60%;background:linear-gradient(0deg,rgba(15,15,35,.6),transparent)}
+.gacha-banner .title{font-size:26px;font-weight:800;color:#FFD700;text-shadow:0 0 30px rgba(255,215,0,.4),0 2px 4px rgba(0,0,0,.5);z-index:2;letter-spacing:2px}
+.gacha-banner .subtitle{font-size:13px;color:#aaa;margin-top:4px;z-index:2}
+.gacha-banner .emojis{font-size:42px;margin-top:10px;z-index:2;letter-spacing:12px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+
+.pity-section{width:100%;background:linear-gradient(135deg,#1a1a30,#15152a);border-radius:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.06)}
+.pity-label{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:8px}
+.pity-label .pity-count{color:#FFD700;font-weight:700}
+.pity-bar{width:100%;height:8px;background:#0a0a1a;border-radius:4px;overflow:hidden;position:relative}
+.pity-bar-fill{height:100%;background:linear-gradient(90deg,#4A90D9,#E74C3C 60%,#FFD700);border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);position:relative}
+.pity-bar-fill::after{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent);border-radius:4px 4px 0 0}
+
+.gacha-currency-toggle{display:flex;gap:8px;background:rgba(255,255,255,.03);border-radius:10px;padding:3px;border:1px solid rgba(255,255,255,.04)}
+.currency-btn{padding:7px 20px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid transparent;color:#666;transition:all .3s}
+.currency-btn.active{border-color:rgba(255,215,0,.3);color:#FFD700;background:rgba(255,215,0,.08);box-shadow:0 0 12px rgba(255,215,0,.1)}
+
+.gacha-buttons{display:flex;gap:10px;width:100%}
+.gacha-btn{flex:1;padding:16px 8px;border-radius:12px;font-size:15px;font-weight:700;text-align:center;transition:all .2s;position:relative;overflow:hidden}
+.gacha-btn::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);animation:shine 3s ease-in-out infinite}
+.gacha-btn-1x{background:linear-gradient(135deg,#2a2060,#1a1040);border:1px solid rgba(100,80,180,.3)}
+.gacha-btn-10x{background:linear-gradient(135deg,#6a2020,#3a1010);border:1px solid rgba(192,57,43,.4);box-shadow:0 0 20px rgba(192,57,43,.15)}
+.gacha-btn .cost{font-size:11px;color:#bbb;margin-top:4px;display:block;font-weight:500}
+.gacha-btn:active{transform:scale(.96)}
+
+.gacha-info{font-size:10px;color:#444;text-align:center;line-height:1.8;padding:8px 12px;background:rgba(255,255,255,.02);border-radius:8px;width:100%;border:1px solid rgba(255,255,255,.03)}
+
+/* ============================================================
+   GACHA OVERLAY
+   ============================================================ */
+.gacha-overlay{position:absolute;inset:0;background:rgba(2,2,10,.97);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center}
+.gacha-overlay.show{display:flex}
+
+.gacha-card{width:160px;height:220px;perspective:1000px;position:relative;cursor:pointer;z-index:102}
+.gacha-card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,0,.2,1)}
+.gacha-card.flipped .gacha-card-inner{transform:rotateY(180deg)}
+.gacha-card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gacha-card-back{background:linear-gradient(135deg,#2a1a5a,#1a0a2a 50%,#2a1a4a);border:2px solid #444;transform:rotateY(0deg)}
+.gacha-card-back .qmark{font-size:56px;color:#555;text-shadow:0 0 20px rgba(100,80,180,.3);animation:pulse 2s ease-in-out infinite}
+.gacha-card-back::before{content:'';position:absolute;inset:4px;border:1px solid rgba(255,255,255,.06);border-radius:10px}
+.gacha-card-front{background:linear-gradient(135deg,#1a1a35,#0f0f20);border:2px solid #444;transform:rotateY(180deg)}
+.gacha-card-front .pet-emoji{font-size:52px;margin-bottom:10px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
+.gacha-card-front .pet-name{font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.gacha-card-front .pet-grade{font-size:11px;font-weight:800;padding:3px 12px;border-radius:6px;margin-top:6px;color:#fff;letter-spacing:1px}
+.gacha-card-front .frag-count{font-size:13px;color:#bbb;margin-top:8px;font-weight:600}
+
+.gacha-card.grade-1 .gacha-card-front{border-color:#999}
+.gacha-card.grade-2 .gacha-card-front{border-color:#4A90D9;box-shadow:0 0 15px rgba(74,144,217,.2)}
+.gacha-card.grade-3 .gacha-card-front{border-color:#9B59B6;box-shadow:0 0 20px rgba(155,89,182,.3)}
+.gacha-card.grade-4 .gacha-card-front{border-color:#FFD700;border-width:2px;animation:glowPulse 1.5s infinite;--glow-color:rgba(255,215,0,.4);box-shadow:0 0 30px rgba(255,215,0,.2)}
+.gacha-card.grade-5 .gacha-card-front{border-color:#C0392B;border-width:3px;animation:glowPulse 1s infinite,rainbowBorder 3s linear infinite;--glow-color:rgba(192,57,43,.6);box-shadow:0 0 40px rgba(192,57,43,.3)}
+
+.gacha-result-single{display:flex;flex-direction:column;align-items:center;gap:12px;z-index:102}
+.gacha-result-single .bonus{font-size:13px;color:#8B5E3C;margin-top:8px;background:rgba(139,94,60,.1);padding:4px 12px;border-radius:6px}
+
+.gacha-result-multi{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px;max-width:340px;z-index:102}
+.gacha-multi-cell{width:62px;height:88px;border-radius:8px;background:linear-gradient(135deg,#1a1a30,#121225);border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;animation:fadeIn .3s ease both}
+.gacha-multi-cell .mc-emoji{font-size:26px}
+.gacha-multi-cell .mc-grade{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;color:#fff}
+.gacha-multi-cell .mc-frags{font-size:9px;color:#999;font-weight:600}
+.gacha-multi-cell.grade-4{border-color:#FFD700;box-shadow:0 0 10px rgba(255,215,0,.3);background:linear-gradient(135deg,#2a2520,#1a1810)}
+.gacha-multi-cell.grade-5{border-color:#C0392B;border-width:2px;box-shadow:0 0 15px rgba(192,57,43,.4);background:linear-gradient(135deg,#2a1520,#1a0a10);animation:fadeIn .3s ease both,glowPulse 1.5s infinite;--glow-color:rgba(192,57,43,.4)}
+
+.gacha-result-footer{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;z-index:102}
+.gacha-result-footer .food-bonus{font-size:14px;color:#8B5E3C;font-weight:600;background:rgba(139,94,60,.1);padding:5px 16px;border-radius:8px}
+.gacha-btns-row{display:flex;gap:10px}
+.gacha-confirm-btn{padding:11px 30px;border-radius:10px;font-size:14px;font-weight:700;transition:all .2s}
+.gacha-confirm-btn.primary{background:linear-gradient(135deg,#C0392B,#8B1A1A);color:#fff;box-shadow:0 4px 15px rgba(192,57,43,.3)}
+.gacha-confirm-btn.secondary{background:#2a2a40;color:#ccc;border:1px solid #444}
+.gacha-confirm-btn:active{transform:scale(.96)}
+
+.screen-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:103}
+.screen-flash.active{animation:screenFlash .5s ease}
+#particle-canvas{position:absolute;inset:0;z-index:104;pointer-events:none}
+
+/* ============================================================
+   COLLECTION SCREEN
+   ============================================================ */
+.collection-screen{padding:12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-bottom:24px}
+.collection-header{text-align:center;font-size:20px;font-weight:800;color:#FFD700;padding:6px 0;text-shadow:0 0 20px rgba(255,215,0,.2);letter-spacing:2px}
+
+.equipped-section{display:flex;gap:10px;justify-content:center}
+.equip-slot{width:155px;height:64px;border-radius:12px;border:2px dashed #2a2a40;display:flex;align-items:center;gap:8px;padding:0 10px;transition:all .3s;cursor:pointer}
+.equip-slot.filled{border-style:solid;border-color:rgba(255,255,255,.08);background:linear-gradient(135deg,#1a1a30,#151528)}
+.equip-slot.filled:active{transform:scale(.97)}
+.equip-slot .slot-emoji{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.equip-slot.filled .slot-emoji{background:radial-gradient(circle,rgba(255,255,255,.06),transparent);border:2px solid var(--slot-color,#444)}
+.equip-slot .slot-info{display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.equip-slot .slot-name{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.equip-slot .slot-level{font-size:10px;color:#888}
+.equip-slot.empty .slot-placeholder{font-size:24px;color:#333;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px dashed #2a2a40}
+.equip-slot.empty .slot-label{font-size:11px;color:#444}
+
+.exchange-btn-row{display:flex;justify-content:center}
+.exchange-shop-btn{padding:9px 28px;border-radius:10px;border:2px solid #C0392B;color:#C0392B;font-size:13px;font-weight:700;position:relative;transition:all .3s;letter-spacing:1px}
+.exchange-shop-btn:hover{background:rgba(192,57,43,.08)}
+.exchange-shop-btn:active{transform:scale(.96)}
+.exchange-shop-btn .notif-badge{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:#C0392B;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;animation:pulse 1.5s infinite;box-shadow:0 0 8px rgba(192,57,43,.4)}
+
+.sort-bar{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.sort-bar .count{font-size:11px;color:#666;font-weight:600}
+
+.pet-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 0}
+.pet-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 6px;border-radius:10px;background:linear-gradient(180deg,#1a1a2e,#151525);cursor:pointer;transition:all .2s;position:relative;border:1px solid rgba(255,255,255,.03)}
+.pet-card:active{transform:scale(.95)}
+.pet-card .pc-circle{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;position:relative;border:2px solid #2a2a3a;transition:all .3s;background:radial-gradient(circle,rgba(255,255,255,.03),transparent)}
+.pet-card.owned .pc-circle{border-color:var(--grade-color)}
+.pet-card:not(.owned) .pc-circle{filter:grayscale(.8) brightness(.4)}
+.pet-card .grade-badge{position:absolute;top:-2px;left:-2px;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;color:#fff;z-index:2;letter-spacing:.5px}
+.pet-card .level-badge{position:absolute;top:-2px;right:-2px;font-size:8px;font-weight:700;color:#FFD700;background:rgba(0,0,0,.8);padding:1px 4px;border-radius:3px;z-index:2}
+.pet-card .frag-gauge{width:90%;height:4px;background:#0a0a15;border-radius:2px;overflow:hidden;margin-top:2px}
+.pet-card .frag-gauge-fill{height:100%;border-radius:2px;transition:width .5s}
+.pet-card .pc-name{font-size:10px;color:#999;text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-weight:500}
+.pet-card.owned .pc-name{color:#ccc}
+.pet-card .status-badge{position:absolute;top:-5px;right:-5px;font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;z-index:3;animation:pulse 1.5s infinite;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pet-card .status-badge.new-badge{background:#27AE60;color:#fff}
+.pet-card .status-badge.up-badge{background:#C0392B;color:#fff}
+.pet-card .lock-overlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:16px;opacity:.35}
+
+/* ============================================================
+   PET DETAIL MODAL
+   ============================================================ */
+.modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.modal-backdrop.show{display:flex}
+
+.pet-detail-modal{width:325px;max-height:710px;background:linear-gradient(180deg,#181830,#121225);border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow-y:auto;position:relative;animation:slideUp .35s cubic-bezier(.4,0,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.pdm-close{position:absolute;top:10px;right:12px;font-size:18px;color:#666;cursor:pointer;z-index:5;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all .3s}
+.pdm-close:hover{background:rgba(255,255,255,.06);color:#ccc}
+
+.pdm-header{display:flex;flex-direction:column;align-items:center;padding:24px 16px 14px;gap:8px}
+.pdm-emoji-circle{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;border:3px solid var(--grade-color);position:relative;background:radial-gradient(circle,rgba(255,255,255,.05),transparent)}
+.pdm-emoji-circle.grayscale{filter:grayscale(.8) brightness(.5);box-shadow:none}
+.pdm-emoji-circle.max-border{border-color:#FFD700;box-shadow:0 0 25px rgba(255,215,0,.3);animation:glowPulse 2s infinite;--glow-color:rgba(255,215,0,.3)}
+.pdm-grade-name{display:flex;align-items:center;gap:8px}
+.pdm-grade-pill{font-size:12px;font-weight:800;padding:3px 12px;border-radius:6px;color:#fff;letter-spacing:1px}
+.pdm-pet-name{font-size:18px;font-weight:800;color:#fff}
+.pdm-level{font-size:14px;color:#FFD700;font-weight:700}
+.pdm-max-badge{font-size:12px;font-weight:800;color:#FFD700;background:rgba(255,215,0,.12);padding:3px 14px;border-radius:8px;animation:glowPulse 2s infinite;--glow-color:rgba(255,215,0,.15);letter-spacing:1px}
+
+.pdm-frag-section{padding:0 22px;margin-bottom:14px}
+.pdm-frag-bar{width:100%;height:10px;background:#0a0a15;border-radius:5px;overflow:hidden;margin-top:4px;position:relative}
+.pdm-frag-fill{height:100%;border-radius:5px;transition:width .5s;position:relative}
+.pdm-frag-fill::after{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent);border-radius:5px 5px 0 0}
+.pdm-frag-fill.full{background:linear-gradient(90deg,#FFD700,#FFA500)!important}
+.pdm-frag-text{font-size:11px;display:flex;justify-content:space-between;margin-top:5px}
+.pdm-frag-text .status{color:#888}
+.pdm-frag-text .status.acquirable{color:#C0392B;font-weight:700;animation:blink 1.2s infinite}
+.pdm-frag-text .status.levelup{color:#FFD700;font-weight:700;animation:blink 1.2s infinite}
+
+.pdm-section{padding:8px 22px}
+.pdm-section-title{font-size:12px;font-weight:700;color:#777;margin-bottom:8px;display:flex;align-items:center;gap:5px;letter-spacing:.5px}
+
+.pdm-stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,.03)}
+.pdm-stat-row:last-child{border-bottom:none}
+.pdm-stat-name{color:#aaa;font-weight:500}
+.pdm-stat-val{color:#4FC3F7;font-weight:700}
+.pdm-stat-val.locked{color:#3a3a4a}
+.pdm-stat-val.max-val{color:#FFD700;text-shadow:0 0 8px rgba(255,215,0,.2)}
+.pdm-stat-arrow{color:#C0392B;font-size:12px;margin:0 6px;font-weight:700}
+.pdm-stat-new{color:#27AE60;font-weight:700}
+
+.pdm-skill-box{background:linear-gradient(135deg,#1a1a30,#151528);border-radius:10px;padding:12px;margin:4px 0;display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.04)}
+.pdm-skill-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.pdm-skill-info{flex:1}
+.pdm-skill-name{font-size:13px;font-weight:700;color:#fff}
+.pdm-skill-desc{font-size:10px;color:#888;margin-top:3px;line-height:1.4}
+.pdm-skill-cd{font-size:10px;color:#666;margin-top:2px}
+.pdm-skill-box.locked{opacity:.35}
+.pdm-skill-box.locked .pdm-skill-name{color:#555}
+
+.pdm-passive-item{display:flex;align-items:center;gap:8px;padding:5px 0}
+.pdm-passive-lock{font-size:14px;color:#3a3a4a}
+.pdm-passive-text{font-size:12px;color:#666}
+.pdm-passive-text.unlocked{color:#4FC3F7;font-weight:600}
+
+.pdm-overflow-notice{text-align:center;font-size:10px;color:#555;padding:6px 22px;font-style:italic;background:rgba(255,215,0,.03);margin:0 16px;border-radius:6px}
+
+.pdm-buttons{display:flex;gap:8px;padding:14px 22px 22px;justify-content:center}
+.pdm-btn{flex:1;padding:13px;border-radius:10px;font-size:14px;font-weight:700;text-align:center;transition:all .2s;min-height:44px}
+.pdm-btn:active{transform:scale(.96)}
+.pdm-btn.disabled{background:#1a1a28;color:#3a3a4a;pointer-events:none;border:1px solid rgba(255,255,255,.04)}
+.pdm-btn.red{background:linear-gradient(135deg,#C0392B,#8B1A1A);color:#fff;box-shadow:0 4px 15px rgba(192,57,43,.3)}
+.pdm-btn.blue{background:linear-gradient(135deg,#2980B9,#1a5276);color:#fff;box-shadow:0 4px 15px rgba(41,128,185,.3)}
+.pdm-btn.gray{background:#2a2a3a;color:#999;border:1px solid #3a3a4a}
+.pdm-disabled-text{text-align:center;font-size:10px;color:#444;padding:0 22px 6px}
+
+/* ============================================================
+   EXCHANGE SHOP MODAL
+   ============================================================ */
+.exchange-modal{width:340px;max-height:660px;background:linear-gradient(180deg,#181830,#121225);border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;position:relative;display:flex;flex-direction:column;animation:slideUp .35s cubic-bezier(.4,0,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.exm-header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.06)}
+.exm-title{font-size:17px;font-weight:800;color:#FFD700;letter-spacing:1px}
+.exm-close{font-size:18px;color:#666;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all .3s}
+.exm-close:hover{background:rgba(255,255,255,.06);color:#ccc}
+.exm-food-display{text-align:center;padding:12px;font-size:15px;font-weight:700;color:#8B5E3C;background:rgba(139,94,60,.06);border-bottom:1px solid rgba(255,255,255,.04)}
+.exm-list{flex:1;overflow-y:auto;padding:8px}
+.exm-row{display:flex;align-items:center;padding:10px 8px;border-radius:8px;margin-bottom:2px;transition:background .2s}
+.exm-row:hover{background:rgba(255,255,255,.02)}
+.exm-row .row-pet{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.exm-row .row-emoji{font-size:24px;flex-shrink:0}
+.exm-row .row-grade{font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;color:#fff;flex-shrink:0}
+.exm-row .row-name{font-size:12px;font-weight:600;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exm-row .row-max-badge{font-size:9px;color:#FFD700;margin-left:4px;font-weight:700;flex-shrink:0}
+.exm-row .row-cost{font-size:11px;color:#8B5E3C;margin-right:8px;white-space:nowrap;font-weight:600;flex-shrink:0}
+.exm-row .row-btn{padding:7px 14px;border-radius:8px;font-size:11px;font-weight:700;transition:all .2s;flex-shrink:0;min-height:32px}
+.exm-row .row-btn.available{background:linear-gradient(135deg,#C0392B,#9B1B1B);color:#fff}
+.exm-row .row-btn.available:active{transform:scale(.95)}
+.exm-row .row-btn.done{background:#2a2a35;color:#555}
+.exm-row .row-btn.cant-afford{background:#1a1a25;color:#444;border:1px solid #2a2a3a}
+.exm-footer{text-align:center;padding:10px;font-size:10px;color:#444;border-top:1px solid rgba(255,255,255,.04)}
+
+.exchange-confirm-modal{width:280px;background:linear-gradient(180deg,#181830,#121225);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:28px 22px;text-align:center;animation:slideUp .25s ease;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.ecm-pet{font-size:44px;margin-bottom:10px}
+.ecm-grade{font-size:11px;font-weight:800;padding:2px 10px;border-radius:5px;color:#fff;display:inline-block;margin-bottom:6px}
+.ecm-name{font-size:17px;font-weight:700;color:#fff;margin-bottom:14px}
+.ecm-desc{font-size:13px;color:#aaa;line-height:1.7;margin-bottom:18px}
+.ecm-btns{display:flex;gap:8px}
+.ecm-btn{flex:1;padding:12px;border-radius:10px;font-size:14px;font-weight:700;min-height:44px;transition:all .2s}
+.ecm-btn:active{transform:scale(.96)}
+.ecm-btn.cancel{background:#2a2a3a;color:#888;border:1px solid #3a3a4a}
+.ecm-btn.confirm{background:linear-gradient(135deg,#C0392B,#8B1A1A);color:#fff}
+
+.slot-select-modal{width:290px;background:linear-gradient(180deg,#181830,#121225);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:24px 20px;text-align:center;animation:slideUp .25s ease;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.slot-select-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:16px}
+.slot-select-options{display:flex;flex-direction:column;gap:8px}
+.slot-option{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);cursor:pointer;transition:all .2s}
+.slot-option:hover{border-color:#FFD700;background:rgba(255,215,0,.03)}
+.slot-option:active{transform:scale(.98)}
+.slot-option .so-emoji{font-size:26px}
+.slot-option .so-info{text-align:left}
+.slot-option .so-name{font-size:13px;font-weight:600;color:#fff}
+.slot-option .so-sub{font-size:10px;color:#888;margin-top:2px}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast-container{position:absolute;top:0;left:0;right:0;pointer-events:none;z-index:300}
+.toast{position:absolute;top:55px;left:50%;transform:translateX(-50%);background:rgba(10,10,20,.95);border:1px solid rgba(255,215,0,.2);border-radius:12px;padding:10px 22px;font-size:13px;font-weight:700;color:#FFD700;z-index:300;animation:toastIn .3s ease;pointer-events:none;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast.fade-out{animation:toastOut .3s ease forwards}
+
+/* ============================================================
+   EXIT BUTTON
+   ============================================================ */
+.exit-btn{position:absolute;top:10px;right:10px;font-size:11px;cursor:pointer;z-index:50;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;padding:5px 12px;border-radius:8px;font-weight:600;transition:all .3s}
+.exit-btn:hover{background:rgba(255,255,255,.15);color:#fff}
+
+/* ============================================================
+   DEV PANEL
+   ============================================================ */
+.dev-toggle{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:14px;z-index:50;cursor:pointer;transition:all .3s;border:1px solid rgba(255,255,255,.06)}
+.dev-toggle:hover{background:rgba(255,255,255,.12)}
+.dev-panel{position:absolute;top:46px;left:8px;background:linear-gradient(180deg,#1a1a34,#121228);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px;z-index:50;display:none;flex-direction:column;gap:5px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.dev-panel.show{display:flex}
+.dev-btn{padding:8px 10px;border-radius:7px;font-size:11px;font-weight:600;background:rgba(255,255,255,.04);color:#bbb;border:1px solid rgba(255,255,255,.06);text-align:left;transition:all .2s;min-height:34px}
+.dev-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.dev-btn:active{transform:scale(.97)}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes numberPop{0%{transform:scale(1)}50%{transform:scale(1.3);color:#FFD700}100%{transform:scale(1)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 10px var(--glow-color,rgba(255,215,0,.3))}50%{box-shadow:0 0 30px var(--glow-color,rgba(255,215,0,.5))}}
+@keyframes vibrate{0%,100%{transform:translate(0)}20%{transform:translate(-4px,3px)}40%{transform:translate(3px,-4px)}60%{transform:translate(-3px,4px)}80%{transform:translate(4px,-3px)}}
+@keyframes rotateSlow{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes rainbowBorder{0%{border-color:#C0392B}16%{border-color:#E67E22}33%{border-color:#FFD700}50%{border-color:#27AE60}66%{border-color:#2980B9}83%{border-color:#8E44AD}100%{border-color:#C0392B}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes shine{0%{left:-100%}100%{left:200%}}
+@keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@keyframes screenFlash{0%{opacity:0}30%{opacity:.9}100%{opacity:0}}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-15px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(-50%) translateY(0)}to{opacity:0;transform:translateX(-50%) translateY(-15px)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes spinIn{from{transform:scale(0) rotate(-180deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes celebratePop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="game-frame">
+  <button class="exit-btn" onclick="if(window.parent!==window){window.parent.postMessage('exit','*')}">종료하기</button>
+  <div class="resource-bar">
+    <div class="resource-item"><span class="icon">💎</span><span class="val" id="res-soul">5,000</span></div>
+    <div class="resource-item"><span class="icon">💠</span><span class="val" id="res-ruby">10,000</span></div>
+    <div class="resource-item"><span class="icon">🍖</span><span class="val" id="res-food">2,000</span></div>
+  </div>
+  <div class="sub-tabs" id="sub-tabs"></div>
+  <div class="main-content" id="main-content"></div>
+  <div class="bottom-nav" id="bottom-nav">
+    <button class="nav-btn" data-nav="shop"><span class="nav-icon">🏪</span>상점</button>
+    <button class="nav-btn" data-nav="growth"><span class="nav-icon">⚔️</span>성장</button>
+    <button class="nav-btn" data-nav="myinfo"><span class="nav-icon">👤</span>내 정보</button>
+    <button class="nav-btn" data-nav="adventure"><span class="nav-icon">🗺️</span>모험</button>
+    <button class="nav-btn" data-nav="dungeon"><span class="nav-icon">🏰</span>던전</button>
+  </div>
+  <div class="gacha-overlay" id="gacha-overlay">
+    <canvas id="particle-canvas"></canvas>
+    <div class="screen-flash" id="screen-flash"></div>
+    <div id="gacha-result-area"></div>
+  </div>
+  <div class="modal-backdrop" id="modal-backdrop"><div id="modal-content"></div></div>
+  <div id="toast-container"></div>
+  <div class="dev-toggle" id="dev-toggle">⚙️</div>
+  <div class="dev-panel" id="dev-panel">
+    <button class="dev-btn" onclick="devAddResources()">💰 자원 추가</button>
+    <button class="dev-btn" onclick="devResetPity()">🔄 피티 리셋</button>
+    <button class="dev-btn" onclick="devSetPity29()">⚡ 피티 29</button>
+    <button class="dev-btn" onclick="devWeeklyReset()">📅 주간 초기화</button>
+    <button class="dev-btn" onclick="devResetAll()">🗑️ 데이터 리셋</button>
+    <button class="dev-btn" onclick="devAcquireAll()">🎁 전체 획득</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GAME DATA CONSTANTS
+   ============================================================ */
+const PET_DATA=[
+  {id:102,grade:1,name:'꼬마 슬라임',emoji:'🟢',stats:[{type:102,val:0.02},{type:104,val:0.01}],activeTag:3,cd:[10,9,8,7,6]},
+  {id:104,grade:1,name:'아기 박쥐',emoji:'🦇',stats:[{type:107,val:0.02},{type:108,val:0.01}],activeTag:1,cd:[8,7,6,5,4]},
+  {id:106,grade:1,name:'돌멩이',emoji:'🪨',stats:[{type:102,val:0.02},{type:107,val:0.01}],activeTag:1,cd:[10,9,8,7,6]},
+  {id:108,grade:1,name:'작은 도깨비',emoji:'👹',stats:[{type:108,val:0.02},{type:104,val:0.01}],activeTag:1,cd:[8,7,6,5,4]},
+  {id:111,grade:1,name:'풀요정',emoji:'🧚',stats:[{type:104,val:0.02},{type:106,val:0.01}],activeTag:3,cd:[10,9,8,7,6]},
+  {id:101,grade:2,name:'달빛 늑대',emoji:'🐺',stats:[{type:102,val:0.025},{type:104,val:0.015}],activeTag:1,cd:[9,8,7,6,5],passiveCount:1},
+  {id:103,grade:2,name:'얼음 거북',emoji:'🐢',stats:[{type:107,val:0.025},{type:108,val:0.015}],activeTag:1,cd:[10,9,8,7,6],passiveCount:1},
+  {id:105,grade:2,name:'바람 독수리',emoji:'🦅',stats:[{type:102,val:0.025},{type:107,val:0.015}],activeTag:1,cd:[10,9,8,7,6],passiveCount:1},
+  {id:107,grade:2,name:'붉은 멧돼지',emoji:'🐗',stats:[{type:108,val:0.025},{type:104,val:0.015}],activeTag:1,cd:[10,9,8,7,6],passiveCount:1},
+  {id:109,grade:2,name:'숲의 사슴',emoji:'🦌',stats:[{type:104,val:0.025},{type:106,val:0.015}],activeTag:1,cd:[10,9,8,7,6],passiveCount:1},
+  {id:110,grade:2,name:'파수꾼 두더지',emoji:'🦔',stats:[{type:104,val:0.025},{type:102,val:0.015}],activeTag:3,cd:[10,9,8,7,6],passiveCount:1},
+  {id:201,grade:3,name:'달빛 토끼',emoji:'🐰',stats:[{type:102,val:0.03},{type:104,val:0.02}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:202,grade:3,name:'번개 고양이',emoji:'🐱',stats:[{type:107,val:0.03},{type:108,val:0.02}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:203,grade:3,name:'바다 해마',emoji:'🐠',stats:[{type:102,val:0.03},{type:107,val:0.02}],activeTag:3,cd:[10,9,8,7,6],passiveCount:2},
+  {id:204,grade:3,name:'화염 도롱뇽',emoji:'🦎',stats:[{type:108,val:0.03},{type:104,val:0.02}],activeTag:1,cd:[8,7,6,5,4],passiveCount:2},
+  {id:205,grade:3,name:'구름 양',emoji:'🐑',stats:[{type:104,val:0.03},{type:106,val:0.02}],activeTag:3,cd:[10,9,8,7,6],passiveCount:2},
+  {id:206,grade:3,name:'별빛 올빼미',emoji:'🦉',stats:[{type:104,val:0.03},{type:102,val:0.02}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:207,grade:3,name:'은빛 여우',emoji:'🦊',stats:[{type:102,val:0.03},{type:104,val:0.02}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:208,grade:3,name:'독침 전갈',emoji:'🦂',stats:[{type:107,val:0.03},{type:108,val:0.02}],activeTag:1,cd:[8,7,6,5,4],passiveCount:2},
+  {id:209,grade:3,name:'수정 나비',emoji:'🦋',stats:[{type:102,val:0.03},{type:107,val:0.02}],activeTag:3,cd:[10,9,8,7,6],passiveCount:2},
+  {id:210,grade:3,name:'철갑 거미',emoji:'🕷️',stats:[{type:108,val:0.03},{type:104,val:0.02}],activeTag:1,cd:[8,7,6,5,4],passiveCount:2},
+  {id:301,grade:4,name:'폭풍 호랑이',emoji:'🐯',stats:[{type:104,val:0.036},{type:106,val:0.025}],activeTag:1,cd:[9,8,7,6,5],passiveCount:2},
+  {id:302,grade:4,name:'불꽃 여우',emoji:'🦊',stats:[{type:104,val:0.036},{type:102,val:0.025}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:303,grade:4,name:'천둥 곰',emoji:'🐻',stats:[{type:102,val:0.036},{type:104,val:0.025}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:304,grade:4,name:'독안개 뱀',emoji:'🐍',stats:[{type:107,val:0.036},{type:108,val:0.025}],activeTag:1,cd:[8,7,6,5,4],passiveCount:2},
+  {id:305,grade:4,name:'대지 고렘',emoji:'🗿',stats:[{type:102,val:0.036},{type:107,val:0.025}],activeTag:3,cd:[10,9,8,7,6],passiveCount:2},
+  {id:306,grade:4,name:'심연 오징어',emoji:'🦑',stats:[{type:108,val:0.036},{type:104,val:0.025}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:307,grade:4,name:'정령 유니콘',emoji:'🦄',stats:[{type:104,val:0.036},{type:106,val:0.025}],activeTag:3,cd:[10,9,8,7,6],passiveCount:2},
+  {id:308,grade:4,name:'강철 사자',emoji:'🦁',stats:[{type:104,val:0.036},{type:102,val:0.025}],activeTag:1,cd:[9,8,7,6,5],passiveCount:2},
+  {id:407,grade:4,name:'빙결 피닉스',emoji:'🐦',stats:[{type:102,val:0.036},{type:104,val:0.025}],activeTag:1,cd:[10,9,8,7,6],passiveCount:2},
+  {id:408,grade:4,name:'암흑 팬서',emoji:'🐈‍⬛',stats:[{type:107,val:0.036},{type:108,val:0.025}],activeTag:1,cd:[8,7,6,5,4],passiveCount:2},
+  {id:309,grade:5,name:'용의 눈물',emoji:'🐉',stats:[{type:102,val:0.05},{type:107,val:0.03}],activeTag:1,cd:[9,8,7,6,5],passiveCount:3},
+  {id:401,grade:5,name:'어둠의 기사',emoji:'⚔️',stats:[{type:108,val:0.05},{type:104,val:0.03}],activeTag:1,cd:[10,9,8,7,6],passiveCount:3},
+  {id:402,grade:5,name:'빛의 수호자',emoji:'✨',stats:[{type:104,val:0.05},{type:106,val:0.03}],activeTag:3,cd:[10,9,8,7,6],passiveCount:3},
+  {id:403,grade:5,name:'천상의 봉황',emoji:'🔥',stats:[{type:104,val:0.05},{type:102,val:0.03}],activeTag:1,cd:[10,9,8,7,6],passiveCount:3},
+  {id:404,grade:5,name:'심해의 크라켄',emoji:'🌊',stats:[{type:102,val:0.05},{type:104,val:0.03}],activeTag:1,cd:[10,9,8,7,6],passiveCount:3},
+  {id:405,grade:5,name:'폭풍의 라이칸',emoji:'🌪️',stats:[{type:107,val:0.05},{type:108,val:0.03}],activeTag:1,cd:[8,7,6,5,4],passiveCount:3},
+  {id:406,grade:5,name:'시간의 현자',emoji:'⏳',stats:[{type:102,val:0.05},{type:107,val:0.03}],activeTag:3,cd:[10,9,8,7,6],passiveCount:3},
+  {id:501,grade:5,name:'혼돈의 마왕',emoji:'😈',stats:[{type:108,val:0.05},{type:104,val:0.03}],activeTag:1,cd:[10,9,8,7,6],passiveCount:3},
+  {id:502,grade:5,name:'세계수 정령',emoji:'🌳',stats:[{type:104,val:0.05},{type:106,val:0.03}],activeTag:3,cd:[10,9,8,7,6],passiveCount:3},
+  {id:503,grade:5,name:'은하 드래곤',emoji:'🌌',stats:[{type:104,val:0.05},{type:102,val:0.03}],activeTag:1,cd:[9,8,7,6,5],passiveCount:3},
+  {id:504,grade:5,name:'운명의 발키리',emoji:'👼',stats:[{type:102,val:0.05},{type:104,val:0.03}],activeTag:1,cd:[10,9,8,7,6],passiveCount:3},
+  {id:505,grade:5,name:'절대영도 드레이크',emoji:'❄️',stats:[{type:107,val:0.05},{type:108,val:0.03}],activeTag:1,cd:[8,7,6,5,4],passiveCount:3},
+  {id:506,grade:5,name:'태양의 군주',emoji:'☀️',stats:[{type:102,val:0.05},{type:107,val:0.03}],activeTag:1,cd:[10,9,8,7,6],passiveCount:3},
+];
+
+const STAT_NAMES={102:'공격력',104:'체력',106:'회피율',107:'치명타율',108:'치명타피해'};
+const ACTIVE_TAGS={1:{name:'공격형',icon:'⚔️',color:'#E74C3C'},3:{name:'보호형',icon:'🛡️',color:'#2ECC71'}};
+const GRADE_CONFIG={
+  1:{name:'C',color:'#999',maxLevel:10,passiveSlots:1,passiveUnlocks:[5],fragReq:10,exchangeCost:0,exchangeReward:0},
+  2:{name:'B',color:'#4A90D9',maxLevel:20,passiveSlots:1,passiveUnlocks:[10],fragReq:10,exchangeCost:0,exchangeReward:0},
+  3:{name:'A',color:'#9B59B6',maxLevel:30,passiveSlots:2,passiveUnlocks:[10,20],fragReq:10,exchangeCost:0,exchangeReward:0},
+  4:{name:'S',color:'#FFD700',maxLevel:40,passiveSlots:2,passiveUnlocks:[10,25],fragReq:10,exchangeCost:300,exchangeReward:5},
+  5:{name:'SS',color:'#C0392B',maxLevel:50,passiveSlots:3,passiveUnlocks:[10,20,35],fragReq:10,exchangeCost:500,exchangeReward:3},
+};
+
+/* Level table: frags needed increases each level (10 → 12 → 14 → ... +2 per level) */
+const LEVEL_TABLE=(function(){
+  const t=[];
+  for(let lv=1;lv<=50;lv++){
+    const frags=(lv>=50)?0:10+(lv-1)*2; /* Lv1→Lv2: 10, Lv2→Lv3: 12, ... Lv49→Lv50: 108 */
+    const ratio=1.0+(lv-1)*0.1;
+    t.push({lv,frags,ratio:Math.round(ratio*10)/10});
+  }
+  return t;
+})();
+
+const GACHA_GRADE_WEIGHTS=[{grade:1,w:50},{grade:2,w:35},{grade:3,w:10},{grade:4,w:4},{grade:5,w:1}];
+const FRAG_AMOUNTS=[{count:2,w:60},{count:5,w:30},{count:10,w:10}];
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+let gameState;
+
+function getDefaultState(){
+  return {
+    resources:{soulFragments:5000,rubies:10000,petFood:2000},
+    ownedPets:{},
+    petFragments:{},
+    equipped:[null,null],
+    pityCounter:0,
+    gachaCurrency:'soul',
+    exchangeUsed:{},
+    totalDraws:0,
+  };
+}
+
+function loadState(){
+  try{const s=localStorage.getItem('luckyday_pet_v2');if(s)gameState=JSON.parse(s);else gameState=getDefaultState();}
+  catch(e){gameState=getDefaultState();}
+}
+
+function saveState(){
+  try{localStorage.setItem('luckyday_pet_v2',JSON.stringify(gameState));}catch(e){}
+}
+
+/* ============================================================
+   UTILITY HELPERS
+   ============================================================ */
+function fmt(n){return n.toLocaleString();}
+function getPetById(id){return PET_DATA.find(p=>p.id===id);}
+function getFragsNeeded(petId){const p=getPetById(petId);return p?GRADE_CONFIG[p.grade].fragReq:999;}
+function getFragsForLevel(lv){return(lv>=1&&lv<=50)?LEVEL_TABLE[lv-1].frags:0;}
+function getRatioForLevel(lv){return(lv>=1&&lv<=50)?LEVEL_TABLE[lv-1].ratio:1;}
+function getMaxLevel(grade){return GRADE_CONFIG[grade].maxLevel;}
+function isOwned(pid){return!!gameState.ownedPets[pid];}
+
+function isMaxLevel(pid){
+  if(!isOwned(pid))return false;
+  const p=getPetById(pid);
+  return gameState.ownedPets[pid].level>=getMaxLevel(p.grade);
+}
+
+function getCurrentFrags(pid){
+  if(isOwned(pid))return gameState.ownedPets[pid].fragments;
+  return gameState.petFragments[pid]||0;
+}
+
+function getMaxFragsForPet(pid){
+  if(isOwned(pid)){
+    const o=gameState.ownedPets[pid];
+    const p=getPetById(pid);
+    if(o.level>=getMaxLevel(p.grade))return 0;
+    return getFragsForLevel(o.level+1);
+  }
+  return getFragsNeeded(pid);
+}
+
+function canAcquire(pid){return!isOwned(pid)&&getCurrentFrags(pid)>=getFragsNeeded(pid);}
+
+function canLevelUp(pid){
+  if(!isOwned(pid)||isMaxLevel(pid))return false;
+  return gameState.ownedPets[pid].fragments>=getFragsForLevel(gameState.ownedPets[pid].level+1);
+}
+
+function addFragments(pid,count){
+  if(isOwned(pid)){
+    const p=getPetById(pid);
+    if(gameState.ownedPets[pid].level>=getMaxLevel(p.grade)){
+      gameState.resources.petFood+=count*2;
+      return;
+    }
+    gameState.ownedPets[pid].fragments+=count;
+  } else {
+    if(!gameState.petFragments[pid])gameState.petFragments[pid]=0;
+    gameState.petFragments[pid]+=count;
+  }
+}
+
+function updateResourceUI(){
+  animateNum('res-soul',gameState.resources.soulFragments);
+  animateNum('res-ruby',gameState.resources.rubies);
+  animateNum('res-food',gameState.resources.petFood);
+}
+
+function animateNum(id,target){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.textContent=fmt(target);
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+function showToast(msg){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.textContent=msg;
+  c.appendChild(t);
+  setTimeout(()=>{t.classList.add('fade-out');},1800);
+  setTimeout(()=>{t.remove();},2200);
+}
+
+/* ============================================================
+   NAVIGATION SYSTEM
+   ============================================================ */
+let currentNav='shop';
+let currentSubTab='';
+
+const NAV_CONFIG={
+  shop:{tabs:['장비뽑기','펫뽑기','부적뽑기'],defaultTab:'펫뽑기',functional:['펫뽑기']},
+  myinfo:{tabs:['장비','펫','추억장식','코스튬'],defaultTab:'펫',functional:['펫']},
+  growth:{tabs:[],defaultTab:''},
+  adventure:{tabs:[],defaultTab:''},
+  dungeon:{tabs:[],defaultTab:''},
+};
+
+function switchNav(nav){
+  currentNav=nav;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.nav===nav));
+  const cfg=NAV_CONFIG[nav];
+  renderSubTabs(cfg.tabs,cfg.defaultTab,cfg.functional);
+  if(cfg.tabs.length>0)switchSubTab(cfg.defaultTab,cfg.functional);
+  else renderPlaceholder();
+}
+
+function renderSubTabs(tabs,def,functional){
+  const el=document.getElementById('sub-tabs');
+  if(!tabs.length){el.innerHTML='';return;}
+  el.innerHTML=tabs.map(t=>`<button class="sub-tab${t===def?' active':''}" data-tab="${t}">${t}</button>`).join('');
+  el.querySelectorAll('.sub-tab').forEach(b=>{
+    b.addEventListener('click',()=>{
+      switchSubTab(b.dataset.tab,functional);
+      el.querySelectorAll('.sub-tab').forEach(s=>s.classList.toggle('active',s.dataset.tab===b.dataset.tab));
+    });
+  });
+}
+
+function switchSubTab(tab,functional){
+  currentSubTab=tab;
+  if(!functional||!functional.includes(tab)){renderPlaceholder();return;}
+  if(currentNav==='shop'&&tab==='펫뽑기')renderGachaScreen();
+  else if(currentNav==='myinfo'&&tab==='펫')renderCollectionScreen();
+}
+
+function renderPlaceholder(){
+  document.getElementById('main-content').innerHTML=`<div class="screen active"><div class="placeholder-screen"><div class="big-icon">🚧</div><div class="msg">준비 중</div><div class="sub-msg">업데이트를 기다려주세요!</div></div></div>`;
+}
+
+/* ============================================================
+   GACHA SCREEN
+   ============================================================ */
+function renderGachaScreen(){
+  const cur=gameState.gachaCurrency;
+  const cost1=cur==='soul'?50:100;
+  const cost10=cur==='soul'?450:900;
+  const icon=cur==='soul'?'💎':'💠';
+  const pity=gameState.pityCounter;
+
+  document.getElementById('main-content').innerHTML=`<div class="screen active"><div class="gacha-screen">
+    <div class="gacha-banner">
+      <div class="title">펫 뽑기</div>
+      <div class="subtitle">강력한 동료를 만나보세요!</div>
+      <div class="emojis">🐯🐉🦄</div>
+    </div>
+    <div class="pity-section">
+      <div class="pity-label"><span>천장 게이지 (S등급 이상 보장)</span><span class="pity-count">${pity}/30</span></div>
+      <div class="pity-bar"><div class="pity-bar-fill" style="width:${(pity/30)*100}%"></div></div>
+    </div>
+    <div class="gacha-currency-toggle">
+      <button class="currency-btn ${cur==='soul'?'active':''}" onclick="setCurrency('soul')">💎 소울조각</button>
+      <button class="currency-btn ${cur==='ruby'?'active':''}" onclick="setCurrency('ruby')">💠 루비</button>
+    </div>
+    <div class="gacha-buttons">
+      <button class="gacha-btn gacha-btn-1x" onclick="doGacha(1)">1회 뽑기<span class="cost">${icon} ${fmt(cost1)}</span></button>
+      <button class="gacha-btn gacha-btn-10x" onclick="doGacha(10)">10회 뽑기<span class="cost">${icon} ${fmt(cost10)} (10%할인)</span></button>
+    </div>
+    <div class="gacha-info">
+      등급 확률: <span style="color:#999">C 50%</span> | <span style="color:#4A90D9">B 35%</span> | <span style="color:#9B59B6">A 10%</span> | <span style="color:#FFD700">S 4%</span> | <span style="color:#C0392B">SS 1%</span><br>
+      조각 수량: 2개(60%) | 5개(30%) | 10개(10%)<br>
+      보너스: 뽑기 1회당 🍖 펫먹이 3개 지급
+    </div>
+  </div></div>`;
+}
+
+function setCurrency(type){gameState.gachaCurrency=type;saveState();renderGachaScreen();}
+
+/* ============================================================
+   GACHA LOGIC
+   ============================================================ */
+function weightedRandom(items){
+  const total=items.reduce((s,i)=>s+i.w,0);
+  let r=Math.random()*total;
+  for(const item of items){r-=item.w;if(r<=0)return item;}
+  return items[items.length-1];
+}
+
+function rollGrade(){
+  if(gameState.pityCounter>=29)return Math.random()<0.8?4:5;
+  return weightedRandom(GACHA_GRADE_WEIGHTS).grade;
+}
+
+function rollFragCount(){return weightedRandom(FRAG_AMOUNTS).count;}
+
+function rollPet(grade){
+  const pool=PET_DATA.filter(p=>p.grade===grade);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function singleDraw(){
+  let grade=rollGrade();
+  const pet=rollPet(grade);
+  const frags=rollFragCount();
+  if(grade>=4)gameState.pityCounter=0;else gameState.pityCounter++;
+  addFragments(pet.id,frags);
+  gameState.resources.petFood+=3;
+  gameState.totalDraws++;
+  return{pet,frags,grade};
+}
+
+function doGacha(count){
+  const cur=gameState.gachaCurrency;
+  const totalCost=count===10?(cur==='soul'?450:900):(cur==='soul'?50:100);
+  const resKey=cur==='soul'?'soulFragments':'rubies';
+  if(gameState.resources[resKey]<totalCost){showToast(cur==='soul'?'소울조각이 부족합니다!':'루비가 부족합니다!');return;}
+  gameState.resources[resKey]-=totalCost;
+  const results=[];
+  for(let i=0;i<count;i++)results.push(singleDraw());
+  saveState();updateResourceUI();
+  if(count===1)showSingleResult(results[0]);else showMultiResult(results);
+}
+
+/* ============================================================
+   GACHA ANIMATION & DISPLAY
+   ============================================================ */
+function showSingleResult(result){
+  const overlay=document.getElementById('gacha-overlay');
+  const area=document.getElementById('gacha-result-area');
+  overlay.classList.add('show');
+  const gc=GRADE_CONFIG[result.grade];
+
+  area.innerHTML=`<div class="gacha-result-single">
+    <div class="gacha-card grade-${result.grade}" id="gacha-card-single">
+      <div class="gacha-card-inner">
+        <div class="gacha-card-face gacha-card-back"><div class="qmark">?</div></div>
+        <div class="gacha-card-face gacha-card-front">
+          <div class="pet-emoji">${result.pet.emoji}</div>
+          <div class="pet-name">${result.pet.name}</div>
+          <div class="pet-grade" style="background:${gc.color}">${gc.name}등급</div>
+          <div class="frag-count">조각 ×${result.frags}</div>
+        </div>
+      </div>
+    </div>
+    <div class="bonus">🍖 펫먹이 +3</div>
+    <div class="gacha-btns-row" style="margin-top:12px">
+      <button class="gacha-confirm-btn secondary" onclick="closeGachaOverlay()">확인</button>
+      <button class="gacha-confirm-btn primary" onclick="closeGachaOverlay();switchNav('myinfo');">펫 목록 보기</button>
+    </div>
+  </div>`;
+
+  const card=document.getElementById('gacha-card-single');
+  setTimeout(()=>{card.classList.add('flipped');triggerGradeEffect(result.grade);},700);
+  card.addEventListener('click',()=>{if(!card.classList.contains('flipped')){card.classList.add('flipped');triggerGradeEffect(result.grade);}});
+}
+
+function showMultiResult(results){
+  const overlay=document.getElementById('gacha-overlay');
+  const area=document.getElementById('gacha-result-area');
+  overlay.classList.add('show');
+  const totalFood=results.length*3;
+  const maxGrade=Math.max(...results.map(r=>r.grade));
+
+  let cells=results.map((r,i)=>{
+    const gc=GRADE_CONFIG[r.grade];
+    return`<div class="gacha-multi-cell grade-${r.grade}" style="animation-delay:${i*80}ms">
+      <span class="mc-emoji">${r.pet.emoji}</span>
+      <span class="mc-grade" style="background:${gc.color}">${gc.name}</span>
+      <span class="mc-frags">×${r.frags}</span>
+    </div>`;
+  }).join('');
+
+  area.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+    <div class="gacha-result-multi">${cells}</div>
+    <div class="gacha-result-footer">
+      <div class="food-bonus">🍖 펫먹이 +${totalFood}</div>
+      <div class="gacha-btns-row">
+        <button class="gacha-confirm-btn secondary" onclick="closeGachaOverlay()">확인</button>
+        <button class="gacha-confirm-btn primary" onclick="closeGachaOverlay();switchNav('myinfo');">펫 목록 보기</button>
+      </div>
+    </div>
+  </div>`;
+
+  if(maxGrade>=4)setTimeout(()=>triggerGradeEffect(maxGrade),500);
+}
+
+function triggerGradeEffect(grade){
+  if(grade>=4){
+    const flash=document.getElementById('screen-flash');
+    flash.classList.add('active');
+    setTimeout(()=>flash.classList.remove('active'),600);
+    spawnParticles(grade===5?45:18,grade===5);
+  }
+  if(grade===5){
+    const overlay=document.getElementById('gacha-overlay');
+    overlay.style.animation='vibrate 0.5s ease';
+    setTimeout(()=>{overlay.style.animation='';},600);
+  }
+}
+
+function closeGachaOverlay(){
+  document.getElementById('gacha-overlay').classList.remove('show');
+  document.getElementById('gacha-result-area').innerHTML='';
+  clearParticles();
+  if(currentNav==='shop')renderGachaScreen();
+}
+
+/* ============================================================
+   PARTICLE SYSTEM (Canvas)
+   ============================================================ */
+let particles=[];
+let particleAnim=null;
+
+function spawnParticles(count,isRainbow){
+  const canvas=document.getElementById('particle-canvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=375;canvas.height=812;
+  const cx=canvas.width/2,cy=canvas.height/2;
+  for(let i=0;i<count;i++){
+    const angle=Math.random()*Math.PI*2;
+    const speed=2+Math.random()*5;
+    particles.push({
+      x:cx,y:cy,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed-2,
+      life:1,
+      decay:0.006+Math.random()*0.012,
+      size:2+Math.random()*4,
+      hue:isRainbow?Math.random()*360:40+Math.random()*20,
+      isRainbow:isRainbow,
+    });
+  }
+  if(!particleAnim)animateParticles(ctx,canvas);
+}
+
+function animateParticles(ctx,canvas){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.06;p.life-=p.decay;
+    const alpha=Math.max(0,p.life);
+    const color=p.isRainbow
+      ?`hsla(${(p.hue+Date.now()*0.1)%360},100%,65%,${alpha})`
+      :`hsla(${p.hue},100%,65%,${alpha})`;
+    ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=color;
+    ctx.beginPath();
+    const s=p.size;
+    for(let i=0;i<5;i++){
+      ctx.lineTo(Math.cos((18+i*72)*Math.PI/180)*s,Math.sin((18+i*72)*Math.PI/180)*s);
+      ctx.lineTo(Math.cos((54+i*72)*Math.PI/180)*s*0.4,Math.sin((54+i*72)*Math.PI/180)*s*0.4);
+    }
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  if(particles.length>0)particleAnim=requestAnimationFrame(()=>animateParticles(ctx,canvas));
+  else{particleAnim=null;ctx.clearRect(0,0,canvas.width,canvas.height);}
+}
+
+function clearParticles(){
+  particles=[];
+  if(particleAnim){cancelAnimationFrame(particleAnim);particleAnim=null;}
+  const canvas=document.getElementById('particle-canvas');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+}
+
+/* ============================================================
+   PET COLLECTION SCREEN
+   ============================================================ */
+function renderCollectionScreen(){
+  const mc=document.getElementById('main-content');
+  const sortedPets=getSortedPets();
+  const ownedCount=PET_DATA.filter(p=>isOwned(p.id)).length;
+
+  let equippedHTML='';
+  for(let i=0;i<2;i++){
+    const eqId=gameState.equipped[i];
+    if(eqId&&getPetById(eqId)&&isOwned(eqId)){
+      const pet=getPetById(eqId);
+      const o=gameState.ownedPets[eqId];
+      const gc=GRADE_CONFIG[pet.grade];
+      equippedHTML+=`<div class="equip-slot filled" style="--slot-color:${gc.color}" onclick="openPetDetail(${eqId})">
+        <div class="slot-emoji">${pet.emoji}</div>
+        <div class="slot-info"><div class="slot-name">${pet.name}</div><div class="slot-level">Lv.${o.level} | ${gc.name}등급</div></div>
+      </div>`;
+    } else {
+      equippedHTML+=`<div class="equip-slot empty"><div class="slot-placeholder">+</div><div class="slot-label">빈 슬롯</div></div>`;
+    }
+  }
+
+  const canExchange=PET_DATA.filter(p=>p.grade>=4).some(p=>{
+    const gc=GRADE_CONFIG[p.grade];
+    return gc.exchangeCost>0&&gameState.resources.petFood>=gc.exchangeCost&&!gameState.exchangeUsed[p.id];
+  });
+
+  let gridHTML=sortedPets.map(pet=>{
+    const gc=GRADE_CONFIG[pet.grade];
+    const owned=isOwned(pet.id);
+    const frags=getCurrentFrags(pet.id);
+    const maxF=getMaxFragsForPet(pet.id);
+    const isMax=isMaxLevel(pet.id);
+    const acq=canAcquire(pet.id);
+    const lvUp=canLevelUp(pet.id);
+    const pct=maxF>0?Math.min(100,(frags/maxF)*100):(isMax?100:0);
+    const isFull=maxF>0&&frags>=maxF;
+    const fillColor=isFull?'#FFD700':gc.color;
+    let badge='';
+    if(!owned&&acq)badge='<span class="status-badge new-badge">NEW</span>';
+    else if(owned&&lvUp)badge='<span class="status-badge up-badge">UP</span>';
+    const levelBadge=owned?`<span class="level-badge">${isMax?'MAX':'Lv.'+gameState.ownedPets[pet.id].level}</span>`:'';
+    const lockIcon=!owned?'<span class="lock-overlay">🔒</span>':'';
+
+    return`<div class="pet-card ${owned?'owned':''}" style="--grade-color:${gc.color}" onclick="openPetDetail(${pet.id})">
+      ${badge}
+      <div class="pc-circle">
+        <span class="grade-badge" style="background:${gc.color}">${gc.name}</span>
+        ${levelBadge}${pet.emoji}${lockIcon}
+      </div>
+      <div class="frag-gauge"><div class="frag-gauge-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+      <div class="pc-name">${pet.name}</div>
+    </div>`;
+  }).join('');
+
+  mc.innerHTML=`<div class="screen active"><div class="collection-screen">
+    <div class="collection-header">펫 도감</div>
+    <div class="equipped-section">${equippedHTML}</div>
+    <div class="exchange-btn-row"><button class="exchange-shop-btn" onclick="openExchangeShop()">교환소${canExchange?'<span class="notif-badge">!</span>':''}</button></div>
+    <div class="sort-bar"><span class="count">보유 ${ownedCount} / ${PET_DATA.length}</span></div>
+    <div class="pet-grid">${gridHTML}</div>
+  </div></div>`;
+}
+
+function getSortedPets(){
+  const owned=PET_DATA.filter(p=>isOwned(p.id));
+  const unowned=PET_DATA.filter(p=>!isOwned(p.id));
+  owned.sort((a,b)=>{
+    if(b.grade!==a.grade)return b.grade-a.grade;
+    const la=gameState.ownedPets[a.id].level,lb=gameState.ownedPets[b.id].level;
+    if(lb!==la)return lb-la;
+    return a.id-b.id;
+  });
+  unowned.sort((a,b)=>{
+    if(b.grade!==a.grade)return b.grade-a.grade;
+    const fa=getCurrentFrags(a.id)/getFragsNeeded(a.id);
+    const fb=getCurrentFrags(b.id)/getFragsNeeded(b.id);
+    if(fb!==fa)return fb-fa;
+    return a.id-b.id;
+  });
+  return[...owned,...unowned];
+}
+
+/* ============================================================
+   PET DETAIL MODAL (5 states)
+   ============================================================ */
+function openPetDetail(petId){
+  const pet=getPetById(petId);
+  if(!pet)return;
+  const gc=GRADE_CONFIG[pet.grade];
+  const owned=isOwned(petId);
+  const isMax=isMaxLevel(petId);
+  const acq=canAcquire(petId);
+  const lvUp=canLevelUp(petId);
+  const level=owned?gameState.ownedPets[petId].level:0;
+  const frags=getCurrentFrags(petId);
+  const maxF=getMaxFragsForPet(petId);
+  const isFull=maxF>0&&frags>=maxF;
+  const atag=ACTIVE_TAGS[pet.activeTag];
+  const passiveSlots=gc.passiveSlots;
+  const passiveUnlocks=gc.passiveUnlocks;
+
+  // Emoji circle class
+  let emojiClass=(!owned)?'grayscale':'';
+  if(isMax)emojiClass='max-border';
+
+  // Header extra
+  let headerExtra='';
+  if(owned&&!isMax)headerExtra=`<div class="pdm-level">Lv.${level}</div>`;
+  if(isMax)headerExtra=`<div class="pdm-max-badge">MAX LEVEL</div>`;
+
+  // Fragment bar
+  let fragStatus='',fragFillClass='';
+  if(!owned&&!acq)fragStatus=`<span class="status">${frags}/${maxF} 조각 모으는 중</span>`;
+  else if(!owned&&acq){fragStatus=`<span class="status acquirable">${frags}/${maxF} 획득 가능!</span>`;fragFillClass='full';}
+  else if(owned&&isMax)fragStatus=`<span class="status" style="color:#FFD700">MAX</span>`;
+  else if(owned&&lvUp){fragStatus=`<span class="status levelup">${frags}/${maxF} 레벨업 가능!</span>`;fragFillClass='full';}
+  else if(owned)fragStatus=`<span class="status">${frags}/${maxF}</span>`;
+  const fragPct=maxF>0?Math.min(100,(frags/maxF)*100):(isMax?100:0);
+
+  // Stats
+  let statsHTML='';
+  if(!owned){
+    statsHTML=pet.stats.map(s=>`<div class="pdm-stat-row"><span class="pdm-stat-name">${STAT_NAMES[s.type]}</span><span class="pdm-stat-val locked">+?%</span></div>`).join('');
+  } else if(isMax){
+    const ratio=getRatioForLevel(level);
+    statsHTML=pet.stats.map(s=>`<div class="pdm-stat-row"><span class="pdm-stat-name">${STAT_NAMES[s.type]}</span><span class="pdm-stat-val max-val">+${(s.val*ratio*100).toFixed(1)}%</span></div>`).join('');
+  } else if(lvUp){
+    const curR=getRatioForLevel(level),nextR=getRatioForLevel(level+1);
+    statsHTML=pet.stats.map(s=>`<div class="pdm-stat-row"><span class="pdm-stat-name">${STAT_NAMES[s.type]}</span><span class="pdm-stat-val">+${(s.val*curR*100).toFixed(1)}%</span><span class="pdm-stat-arrow">→</span><span class="pdm-stat-new">+${(s.val*nextR*100).toFixed(1)}%</span></div>`).join('');
+  } else {
+    const ratio=getRatioForLevel(level);
+    statsHTML=pet.stats.map(s=>`<div class="pdm-stat-row"><span class="pdm-stat-name">${STAT_NAMES[s.type]}</span><span class="pdm-stat-val">+${(s.val*ratio*100).toFixed(1)}%</span></div>`).join('');
+  }
+
+  // Active skill
+  let cdText='';
+  if(owned&&pet.cd){const cdIdx=Math.min(Math.floor((level-1)/10),pet.cd.length-1);cdText=`쿨다운: ${pet.cd[Math.max(0,cdIdx)]}초`;}
+  let activeHTML=!owned
+    ?`<div class="pdm-skill-box locked"><div class="pdm-skill-icon" style="background:${atag.color}33">${atag.icon}</div><div class="pdm-skill-info"><div class="pdm-skill-name">${atag.name} 스킬</div><div class="pdm-skill-desc">획득 후 사용 가능</div></div></div>`
+    :`<div class="pdm-skill-box"><div class="pdm-skill-icon" style="background:${atag.color}33">${atag.icon}</div><div class="pdm-skill-info"><div class="pdm-skill-name">${atag.name} 스킬</div><div class="pdm-skill-desc">${atag.name==='공격형'?'적에게 강력한 피해를 입힙니다':'아군을 보호하는 방어막을 생성합니다'}</div>${cdText?`<div class="pdm-skill-cd">${cdText}</div>`:''}</div></div>`;
+
+  // Passives
+  let passiveHTML='';
+  for(let i=0;i<passiveSlots;i++){
+    const unlockLv=passiveUnlocks[i];
+    if(owned&&level>=unlockLv){
+      const si=i%pet.stats.length;
+      const s=pet.stats[si];
+      const ratio=getRatioForLevel(level);
+      passiveHTML+=`<div class="pdm-passive-item"><span style="color:${gc.color}">✦</span><span class="pdm-passive-text unlocked">${STAT_NAMES[s.type]} +${(s.val*ratio*0.3*100).toFixed(1)}%</span></div>`;
+    } else {
+      passiveHTML+=`<div class="pdm-passive-item"><span class="pdm-passive-lock">🔒</span><span class="pdm-passive-text">${owned?`Lv.${unlockLv}에서 해금`:'획득 후 해금'}</span></div>`;
+    }
+  }
+
+  // Buttons
+  let buttonsHTML='',disabledText='';
+  if(!owned&&!acq){buttonsHTML=`<button class="pdm-btn disabled">획득</button>`;disabledText='조각이 부족합니다';}
+  else if(!owned&&acq){buttonsHTML=`<button class="pdm-btn red" onclick="acquirePet(${petId})">획득</button>`;}
+  else if(owned&&isMax){
+    const isEq=gameState.equipped.includes(petId);
+    buttonsHTML=isEq?`<button class="pdm-btn gray" onclick="unequipPet(${petId})">해제</button>`:`<button class="pdm-btn blue" onclick="equipPet(${petId})">장착</button>`;
+  } else {
+    const isEq=gameState.equipped.includes(petId);
+    const lvBtn=lvUp?`<button class="pdm-btn red" onclick="levelUpPet(${petId})">레벨업</button>`:`<button class="pdm-btn disabled">레벨업</button>`;
+    const eqBtn=isEq?`<button class="pdm-btn gray" onclick="unequipPet(${petId})">해제</button>`:`<button class="pdm-btn blue" onclick="equipPet(${petId})">장착</button>`;
+    buttonsHTML=lvBtn+eqBtn;
+    if(!lvUp)disabledText='조각이 부족합니다';
+  }
+
+  let overflowNotice=isMax?`<div class="pdm-overflow-notice">추가 조각은 펫 먹이로 전환됩니다</div>`:'';
+
+  showModal(`<div class="pet-detail-modal">
+    <button class="pdm-close" onclick="closeModal()">✕</button>
+    <div class="pdm-header">
+      <div class="pdm-emoji-circle ${emojiClass}" style="--grade-color:${gc.color}">${pet.emoji}</div>
+      <div class="pdm-grade-name"><span class="pdm-grade-pill" style="background:${gc.color}">${gc.name}</span><span class="pdm-pet-name">${pet.name}</span></div>
+      ${headerExtra}
+    </div>
+    <div class="pdm-frag-section">
+      <div class="pdm-frag-bar"><div class="pdm-frag-fill ${fragFillClass}" style="width:${fragPct}%;background:${gc.color}"></div></div>
+      <div class="pdm-frag-text">${fragStatus}</div>
+    </div>
+    <div class="pdm-section"><div class="pdm-section-title">📊 스탯</div>${statsHTML}</div>
+    <div class="pdm-section"><div class="pdm-section-title">${atag.icon} 액티브 스킬</div>${activeHTML}</div>
+    <div class="pdm-section"><div class="pdm-section-title">✦ 패시브 (${passiveSlots}슬롯)</div>${passiveHTML}</div>
+    ${overflowNotice}
+    ${disabledText?`<div class="pdm-disabled-text">${disabledText}</div>`:''}
+    <div class="pdm-buttons">${buttonsHTML}</div>
+  </div>`);
+}
+
+/* ============================================================
+   PET ACTIONS: Acquire, Level Up, Equip, Unequip
+   ============================================================ */
+function acquirePet(petId){
+  const needed=getFragsNeeded(petId);
+  const cur=getCurrentFrags(petId);
+  if(cur<needed)return;
+  const excess=cur-needed;
+  gameState.ownedPets[petId]={level:1,fragments:excess};
+  delete gameState.petFragments[petId];
+  saveState();showToast('획득 완료!');closeModal();renderCollectionScreen();updateResourceUI();
+}
+
+function levelUpPet(petId){
+  if(!canLevelUp(petId))return;
+  const o=gameState.ownedPets[petId];
+  const needed=getFragsForLevel(o.level+1);
+  o.fragments-=needed;
+  o.level++;
+  const pet=getPetById(petId);
+  if(o.level>=getMaxLevel(pet.grade)&&o.fragments>0){gameState.resources.petFood+=o.fragments*2;o.fragments=0;}
+  saveState();showToast(`레벨업! Lv.${o.level}`);closeModal();openPetDetail(petId);renderCollectionScreen();updateResourceUI();
+}
+
+function equipPet(petId){
+  if(!isOwned(petId)||gameState.equipped.includes(petId))return;
+  let slot=-1;
+  for(let i=0;i<2;i++){if(!gameState.equipped[i]){slot=i;break;}}
+  if(slot===-1){showSlotSelection(petId);return;}
+  gameState.equipped[slot]=petId;
+  saveState();showToast('장착 완료!');closeModal();renderCollectionScreen();
+}
+
+function showSlotSelection(newPetId){
+  const newPet=getPetById(newPetId);
+  let options='';
+  for(let i=0;i<2;i++){
+    const eqId=gameState.equipped[i];
+    if(!eqId)continue;
+    const p=getPetById(eqId);
+    const o=gameState.ownedPets[eqId];
+    const gc=GRADE_CONFIG[p.grade];
+    options+=`<div class="slot-option" onclick="replaceEquipSlot(${i},${newPetId})">
+      <span class="so-emoji">${p.emoji}</span>
+      <div class="so-info"><div class="so-name">${p.name}</div><div class="so-sub">Lv.${o.level} | ${gc.name}등급 → ${newPet.name}(으)로 교체</div></div>
+    </div>`;
+  }
+  showModal(`<div class="slot-select-modal">
+    <div class="slot-select-title">교체할 슬롯을 선택하세요</div>
+    <div class="slot-select-options">${options}</div>
+    <button class="pdm-btn gray" style="margin-top:12px;flex:none;width:100%" onclick="closeModal();openPetDetail(${newPetId});">취소</button>
+  </div>`);
+}
+
+function replaceEquipSlot(slotIdx,newPetId){
+  gameState.equipped[slotIdx]=newPetId;
+  saveState();showToast('장착 완료!');closeModal();renderCollectionScreen();
+}
+
+function unequipPet(petId){
+  const idx=gameState.equipped.indexOf(petId);
+  if(idx>=0)gameState.equipped[idx]=null;
+  saveState();showToast('해제 완료!');closeModal();renderCollectionScreen();
+}
+
+/* ============================================================
+   EXCHANGE SHOP
+   ============================================================ */
+function openExchangeShop(){
+  const exchangePets=PET_DATA.filter(p=>p.grade>=4).sort((a,b)=>{
+    if(b.grade!==a.grade)return b.grade-a.grade;
+    return a.id-b.id;
+  });
+
+  let rows=exchangePets.map(pet=>{
+    const gc=GRADE_CONFIG[pet.grade];
+    const cost=gc.exchangeCost;
+    const reward=gc.exchangeReward;
+    const used=!!gameState.exchangeUsed[pet.id];
+    const petIsMax=isMaxLevel(pet.id);
+    const canAfford=gameState.resources.petFood>=cost;
+    const maxBadge=petIsMax?'<span class="row-max-badge">(MAX)</span>':'';
+
+    let btn='';
+    if(used)btn='<button class="row-btn done">이번 주 완료</button>';
+    else if(!canAfford)btn='<button class="row-btn cant-afford">교환</button>';
+    else btn=`<button class="row-btn available" onclick="confirmExchange(${pet.id})">교환</button>`;
+
+    return`<div class="exm-row">
+      <div class="row-pet">
+        <span class="row-emoji">${pet.emoji}</span>
+        <span class="row-grade" style="background:${gc.color}">${gc.name}</span>
+        <span class="row-name">${pet.name}</span>${maxBadge}
+      </div>
+      <span class="row-cost">🍖 ${fmt(cost)}</span>
+      ${btn}
+    </div>`;
+  }).join('');
+
+  showModal(`<div class="exchange-modal">
+    <div class="exm-header"><span class="exm-title">교환소</span><button class="exm-close" onclick="closeModal()">✕</button></div>
+    <div class="exm-food-display">🍖 ${fmt(gameState.resources.petFood)}</div>
+    <div class="exm-list">${rows}</div>
+    <div class="exm-footer">매주 월요일 00:00 초기화</div>
+  </div>`);
+}
+
+function confirmExchange(petId){
+  const pet=getPetById(petId);
+  const gc=GRADE_CONFIG[pet.grade];
+  showModal(`<div class="exchange-confirm-modal">
+    <div class="ecm-pet">${pet.emoji}</div>
+    <div class="ecm-grade" style="background:${gc.color}">${gc.name}</div>
+    <div class="ecm-name">${pet.name}</div>
+    <div class="ecm-desc">펫 먹이 ${fmt(gc.exchangeCost)}개를 사용하여<br>펫 조각 ${gc.exchangeReward}개를 획득합니다</div>
+    <div class="ecm-btns">
+      <button class="ecm-btn cancel" onclick="openExchangeShop()">취소</button>
+      <button class="ecm-btn confirm" onclick="executeExchange(${petId})">교환</button>
+    </div>
+  </div>`);
+}
+
+function executeExchange(petId){
+  const pet=getPetById(petId);
+  const gc=GRADE_CONFIG[pet.grade];
+  if(gameState.resources.petFood<gc.exchangeCost||gameState.exchangeUsed[petId])return;
+  gameState.resources.petFood-=gc.exchangeCost;
+  addFragments(petId,gc.exchangeReward);
+  gameState.exchangeUsed[petId]=true;
+  saveState();updateResourceUI();showToast('교환 완료!');openExchangeShop();
+}
+
+/* ============================================================
+   MODAL SYSTEM
+   ============================================================ */
+function showModal(html){
+  const bd=document.getElementById('modal-backdrop');
+  document.getElementById('modal-content').innerHTML=html;
+  bd.classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('modal-backdrop').classList.remove('show');
+  document.getElementById('modal-content').innerHTML='';
+}
+
+document.getElementById('modal-backdrop').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal-backdrop'))closeModal();
+});
+
+/* ============================================================
+   DEV PANEL
+   ============================================================ */
+document.getElementById('dev-toggle').addEventListener('click',()=>{
+  document.getElementById('dev-panel').classList.toggle('show');
+});
+
+function devAddResources(){
+  gameState.resources.soulFragments+=1000;gameState.resources.rubies+=5000;gameState.resources.petFood+=1000;
+  saveState();updateResourceUI();showToast('자원 추가 완료!');
+}
+function devResetPity(){gameState.pityCounter=0;saveState();showToast('피티 리셋!');if(currentNav==='shop')renderGachaScreen();}
+function devSetPity29(){gameState.pityCounter=29;saveState();showToast('피티 29 설정!');if(currentNav==='shop')renderGachaScreen();}
+function devWeeklyReset(){gameState.exchangeUsed={};saveState();showToast('주간 초기화 완료!');}
+function devResetAll(){gameState=getDefaultState();saveState();updateResourceUI();showToast('데이터 리셋 완료!');closeModal();switchNav(currentNav);}
+function devAcquireAll(){
+  PET_DATA.forEach(p=>{if(!isOwned(p.id)){gameState.ownedPets[p.id]={level:1,fragments:0};delete gameState.petFragments[p.id];}});
+  saveState();showToast('전체 획득 완료!');closeModal();if(currentNav==='myinfo')renderCollectionScreen();updateResourceUI();
+}
+
+/* ============================================================
+   INITIALIZATION
+   ============================================================ */
+loadState();
+updateResourceUI();
+document.querySelectorAll('.nav-btn').forEach(btn=>{btn.addEventListener('click',()=>switchNav(btn.dataset.nav));});
+switchNav('shop');
+</script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>운수좋은 날 - 펫 시스템 프로토타입</title>
+<style>
+:root {
+  --bg: #0a0a1a;
+  --surface: #141428;
+  --border: rgba(255,255,255,0.06);
+  --gold: #FFD700;
+  --accent: #C0392B;
+  --text: #e0e0e0;
+  --text-sub: #888;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  font-family: -apple-system, 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* Main menu container */
+#main-menu {
+  width: 375px;
+  height: 100vh;
+  max-height: 812px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  position: relative;
+  background: linear-gradient(180deg, #0f0f23 0%, #1a1a3a 50%, #0f0f23 100%);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* Background decoration */
+#main-menu::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(from 0deg, transparent, rgba(255,215,0,0.03) 10%, transparent 20%, rgba(192,57,43,0.03) 30%, transparent 40%);
+  animation: bgRotate 20s linear infinite;
+}
+@keyframes bgRotate { to { transform: rotate(360deg); } }
+
+/* Floating particles */
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  opacity: 0.3;
+  animation: particleFloat linear infinite;
+}
+@keyframes particleFloat {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  10% { opacity: 0.3; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-600px) scale(0.5); opacity: 0; }
+}
+
+/* Title area */
+.title-area {
+  text-align: center;
+  z-index: 2;
+  animation: fadeInUp 0.8s ease;
+}
+.game-title {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(255,215,0,0.3), 0 2px 6px rgba(0,0,0,0.5);
+  letter-spacing: 3px;
+  margin-bottom: 8px;
+}
+.game-subtitle {
+  font-size: 14px;
+  color: var(--text-sub);
+  font-weight: 500;
+}
+.game-emoji {
+  font-size: 48px;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+  animation: emojiBounce 3s ease-in-out infinite;
+}
+@keyframes emojiBounce {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Buttons */
+.proto-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 2;
+  width: 280px;
+  animation: fadeInUp 0.8s ease 0.2s both;
+}
+
+.proto-btn {
+  width: 100%;
+  padding: 18px 20px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+  font-family: inherit;
+}
+.proto-btn:active { transform: scale(0.97); }
+.proto-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+  animation: shine 4s ease-in-out infinite;
+}
+@keyframes shine { 0%{left:-100%} 100%{left:200%} }
+
+.proto-btn-1 {
+  background: linear-gradient(135deg, #1a2a4a 0%, #2a3a5a 100%);
+  border: 1px solid rgba(74,144,217,0.3);
+  box-shadow: 0 4px 20px rgba(74,144,217,0.15);
+}
+.proto-btn-1:hover { border-color: rgba(74,144,217,0.5); box-shadow: 0 6px 30px rgba(74,144,217,0.25); }
+
+.proto-btn-2 {
+  background: linear-gradient(135deg, #2a1a3a 0%, #3a2a4a 100%);
+  border: 1px solid rgba(155,89,182,0.3);
+  box-shadow: 0 4px 20px rgba(155,89,182,0.15);
+}
+.proto-btn-2:hover { border-color: rgba(155,89,182,0.5); box-shadow: 0 6px 30px rgba(155,89,182,0.25); }
+
+.btn-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.btn-emoji { font-size: 24px; }
+.btn-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+.btn-desc {
+  font-size: 11px;
+  color: var(--text-sub);
+  line-height: 1.5;
+  padding-left: 34px;
+}
+.btn-badge {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+.badge-1 { background: rgba(74,144,217,0.3); color: #4A90D9; }
+.badge-2 { background: rgba(155,89,182,0.3); color: #9B59B6; }
+
+/* Footer */
+.footer {
+  position: absolute;
+  bottom: 20px;
+  font-size: 10px;
+  color: #333;
+  z-index: 2;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* iframe container */
+#proto-frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+#proto-frame.active { display: flex; }
+#proto-frame iframe {
+  width: 375px;
+  height: 100vh;
+  max-height: 812px;
+  border: none;
+  border-radius: 20px;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<div id="main-menu">
+  <!-- Background particles -->
+  <div class="particle" style="left:10%;background:#FFD700;animation-duration:8s;animation-delay:0s"></div>
+  <div class="particle" style="left:25%;background:#4A90D9;animation-duration:12s;animation-delay:2s"></div>
+  <div class="particle" style="left:45%;background:#9B59B6;animation-duration:10s;animation-delay:4s"></div>
+  <div class="particle" style="left:65%;background:#C0392B;animation-duration:9s;animation-delay:1s"></div>
+  <div class="particle" style="left:80%;background:#FFD700;animation-duration:11s;animation-delay:3s"></div>
+  <div class="particle" style="left:55%;background:#4A90D9;animation-duration:7s;animation-delay:5s"></div>
+  <div class="particle" style="left:35%;background:#9B59B6;animation-duration:13s;animation-delay:6s"></div>
+  <div class="particle" style="left:90%;background:#C0392B;animation-duration:10s;animation-delay:2.5s"></div>
+
+  <div class="title-area">
+    <div class="game-emoji">&#128062;</div>
+    <div class="game-title">PET SYSTEM</div>
+    <div class="game-subtitle">프로토타입 선택</div>
+  </div>
+
+  <div class="proto-buttons">
+    <button class="proto-btn proto-btn-1" onclick="openProto(1)">
+      <span class="btn-badge badge-1">1안</span>
+      <div class="btn-header">
+        <span class="btn-emoji">&#128142;</span>
+        <span class="btn-title">획득 / 합성 / 제작</span>
+      </div>
+      <div class="btn-desc">뽑기로 펫 직접 획득, 동일 카드 자동 강화<br>합성으로 상위 등급, SS는 제작으로 획득</div>
+    </button>
+    <button class="proto-btn proto-btn-2" onclick="openProto(2)">
+      <span class="btn-badge badge-2">2안</span>
+      <div class="btn-header">
+        <span class="btn-emoji">&#10024;</span>
+        <span class="btn-title">조각 수집 / 레벨업</span>
+      </div>
+      <div class="btn-desc">뽑기로 펫 조각 획득, 조각 모아 펫 해금<br>추가 조각으로 레벨업, 패시브 해금 시스템</div>
+    </button>
+  </div>
+
+  <div class="footer">
+    운수좋은 날 - Pet System Prototype<br>
+    Design Document
+  </div>
+</div>
+
+<div id="proto-frame">
+  <iframe id="proto-iframe" src="about:blank"></iframe>
+</div>
+
+<script>
+function openProto(num) {
+  const files = {
+    1: '펫_획득합성및제작시스템_prototype.html',
+    2: '펫_시스템_2안_prototype.html'
+  };
+  const frame = document.getElementById('proto-frame');
+  const iframe = document.getElementById('proto-iframe');
+  iframe.src = files[num];
+  frame.classList.add('active');
+  document.getElementById('main-menu').style.display = 'none';
+}
+
+function closeProto() {
+  const frame = document.getElementById('proto-frame');
+  const iframe = document.getElementById('proto-iframe');
+  iframe.src = 'about:blank';
+  frame.classList.remove('active');
+  document.getElementById('main-menu').style.display = 'flex';
+}
+
+// Listen for exit message from iframe
+window.addEventListener('message', function(e) {
+  if (e.data === 'exit') closeProto();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pet System Prototype v1</title>
+<style>
+:root {
+  --bg-dark: #1a1a2e;
+  --bg-card: #16213e;
+  --bg-surface: #1e2a4a;
+  --accent: #e94560;
+  --gold: #ffd700;
+  --text: #eee;
+  --text-sub: #aaa;
+  --grade-c: #999;
+  --grade-b: #4A90D9;
+  --grade-a: #9B59B6;
+  --grade-s: #FFD700;
+  --grade-ss: #FF4444;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#111; display:flex; justify-content:center; align-items:center; min-height:100vh; font-family:'Segoe UI','Noto Sans KR',sans-serif; color:var(--text); }
+#game-frame { width:375px; height:100vh; max-height:812px; display:flex; flex-direction:column; overflow:hidden; position:relative; background:var(--bg-dark); border:1px solid #333; }
+.top-bar { flex-shrink:0; height:48px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; background:var(--bg-card); border-bottom:1px solid #333; z-index:10; }
+.top-bar .title { font-size:16px; font-weight:700; }
+.top-bar .resources { display:flex; gap:8px; font-size:11px; }
+.top-bar .resources span { display:flex; align-items:center; gap:2px; }
+.main-content { flex:1; min-height:0; overflow-y:auto; position:relative; }
+.main-content::-webkit-scrollbar { width:4px; }
+.main-content::-webkit-scrollbar-thumb { background:#444; border-radius:2px; }
+#bottom-nav { flex-shrink:0; height:56px; display:flex; background:var(--bg-card); border-top:1px solid #444; z-index:10; }
+#bottom-nav .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; font-size:10px; color:var(--text-sub); transition:color .2s; gap:2px; }
+#bottom-nav .nav-item.active { color:var(--accent); }
+#bottom-nav .nav-item .nav-icon { font-size:20px; }
+.screen { display:none; flex-direction:column; padding:12px; gap:10px; min-height:100%; }
+.screen.active { display:flex; }
+#toast-container { position:absolute; top:0; left:0; right:0; pointer-events:none; z-index:300; display:flex; flex-direction:column; align-items:center; padding-top:60px; }
+.toast { background:rgba(0,0,0,0.85); color:#fff; padding:8px 18px; border-radius:20px; font-size:13px; margin-bottom:6px; animation:toastIn .3s ease, toastOut .3s ease 1.5s forwards; pointer-events:none; }
+@keyframes toastIn { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+@keyframes toastOut { from{opacity:1} to{opacity:0;transform:translateY(-10px)} }
+#overlay { position:absolute; top:0; left:0; right:0; bottom:0; z-index:100; display:none; background:rgba(0,0,0,0.7); flex-direction:column; align-items:center; justify-content:center; }
+#overlay.active { display:flex; }
+.popup { background:var(--bg-card); border-radius:16px; padding:20px; width:90%; max-width:340px; max-height:80vh; overflow-y:auto; position:relative; border:1px solid #444; }
+.popup .close-btn { position:absolute; top:10px; right:14px; font-size:22px; cursor:pointer; color:var(--text-sub); background:none; border:none; }
+.popup h3 { text-align:center; margin-bottom:12px; font-size:16px; }
+
+/* Buttons */
+.btn { padding:10px 18px; border-radius:8px; border:none; font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; }
+.btn:active { transform:scale(0.96); }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-gold { background:linear-gradient(135deg,#ffd700,#ff8c00); color:#1a1a2e; }
+.btn-sub { background:var(--bg-surface); color:var(--text); border:1px solid #555; }
+.btn-sm { padding:6px 12px; font-size:12px; border-radius:6px; }
+.btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* Cards */
+.grade-border-1 { border:2px solid var(--grade-c); }
+.grade-border-2 { border:2px solid var(--grade-b); }
+.grade-border-3 { border:2px solid var(--grade-a); }
+.grade-border-4 { border:2px solid var(--grade-s); }
+.grade-border-5 { border:2px solid var(--grade-ss); }
+.grade-bg-1 { background:linear-gradient(135deg,#2a2a2a,#3a3a3a); }
+.grade-bg-2 { background:linear-gradient(135deg,#1a2a4a,#2a3a5a); }
+.grade-bg-3 { background:linear-gradient(135deg,#2a1a3a,#3a2a4a); }
+.grade-bg-4 { background:linear-gradient(135deg,#3a2a0a,#4a3a1a); }
+.grade-bg-5 { background:linear-gradient(135deg,#3a0a0a,#4a1a1a); }
+.grade-text-1 { color:var(--grade-c); }
+.grade-text-2 { color:var(--grade-b); }
+.grade-text-3 { color:var(--grade-a); }
+.grade-text-4 { color:var(--grade-s); }
+.grade-text-5 { color:var(--grade-ss); }
+
+/* Draw screen */
+.draw-banner { width:100%; height:160px; border-radius:12px; background:linear-gradient(135deg,#0f0c29,#302b63,#24243e); display:flex; align-items:center; justify-content:center; font-size:60px; position:relative; overflow:hidden; }
+.draw-banner .sparkle { position:absolute; font-size:20px; animation:sparkle 2s infinite; }
+@keyframes sparkle { 0%,100%{opacity:0;transform:scale(0.5)} 50%{opacity:1;transform:scale(1.2)} }
+.pity-bar { height:8px; background:var(--bg-surface); border-radius:4px; overflow:hidden; }
+.pity-bar .fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--gold)); transition:width .3s; border-radius:4px; }
+.draw-buttons { display:flex; gap:10px; }
+.draw-buttons .btn { flex:1; padding:14px; text-align:center; }
+.prob-table { font-size:11px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+.prob-table span { padding:3px 8px; border-radius:10px; background:var(--bg-surface); }
+
+/* Pet grid */
+.equip-slots { display:flex; gap:10px; margin-bottom:8px; }
+.equip-slot { flex:1; height:80px; border-radius:10px; background:var(--bg-surface); border:2px dashed #555; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text-sub); cursor:pointer; position:relative; }
+.equip-slot .slot-label { position:absolute; top:4px; left:8px; font-size:9px; color:var(--text-sub); }
+.pet-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.pet-card { border-radius:10px; padding:8px; text-align:center; cursor:pointer; transition:transform .15s; position:relative; }
+.pet-card:active { transform:scale(0.95); }
+.pet-card .emoji { font-size:28px; }
+.pet-card .name { font-size:10px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pet-card .info { font-size:9px; color:var(--text-sub); }
+.pet-card .enhance-badge { position:absolute; top:2px; right:4px; font-size:9px; color:var(--gold); font-weight:700; }
+.pet-card .equipped-mark { position:absolute; top:2px; left:4px; font-size:9px; color:var(--accent); }
+
+/* Sub nav for pet tabs */
+.sub-nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.sub-nav .tab-btn { padding:6px 12px; border-radius:16px; font-size:11px; background:var(--bg-surface); color:var(--text-sub); border:1px solid transparent; cursor:pointer; }
+.sub-nav .tab-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+/* Synthesis */
+.synth-area { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; }
+.synth-slot { width:64px; height:64px; border-radius:10px; background:var(--bg-surface); border:2px dashed #555; display:flex; align-items:center; justify-content:center; font-size:28px; cursor:pointer; }
+.synth-slot.filled { border-style:solid; }
+.synth-arrow { font-size:24px; color:var(--gold); }
+.synth-result { width:72px; height:72px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:36px; }
+.material-list { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+
+/* Craft */
+.craft-list { display:flex; flex-direction:column; gap:10px; }
+.craft-item { display:flex; align-items:center; gap:10px; padding:12px; border-radius:10px; background:var(--bg-surface); cursor:pointer; }
+.craft-item .craft-mats { display:flex; gap:4px; font-size:12px; color:var(--text-sub); }
+.craft-item.ready { border:1px solid var(--gold); }
+
+/* Exchange */
+.exchange-list { display:flex; flex-direction:column; gap:8px; }
+.exchange-item { display:flex; align-items:center; justify-content:space-between; padding:12px; border-radius:10px; background:var(--bg-surface); }
+
+/* Draw animation */
+.draw-result-container { display:flex; flex-direction:column; align-items:center; gap:12px; }
+.draw-result-card { width:120px; height:150px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; animation:cardAppear .4s ease; }
+.draw-result-card .emoji { font-size:48px; }
+.draw-result-card .name { font-size:14px; font-weight:700; }
+.draw-result-card .grade { font-size:12px; }
+@keyframes cardAppear { from{opacity:0;transform:scale(0.5) rotateY(90deg)} to{opacity:1;transform:scale(1) rotateY(0)} }
+@keyframes cardFlip { 0%{transform:rotateY(0)} 50%{transform:rotateY(90deg)} 100%{transform:rotateY(0)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+@keyframes rainbow { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+.shake { animation: shake 0.4s ease; }
+.rainbow { animation: rainbow 1s linear infinite; }
+.glow-gold { box-shadow:0 0 20px var(--gold),0 0 40px rgba(255,215,0,0.3); }
+.glow-red { box-shadow:0 0 20px var(--grade-ss),0 0 40px rgba(255,68,68,0.3); }
+
+/* Auto-enhance separate screen */
+.enh-screen { display:flex; flex-direction:column; align-items:center; gap:16px; animation:enhScreenIn 0.5s ease; }
+@keyframes enhScreenIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.enh-screen h3 { color:var(--gold); margin:0; }
+.enh-card-wrap { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.enh-card { width:130px; padding:16px 12px; border-radius:14px; display:flex; flex-direction:column; align-items:center; gap:6px; animation:enhCardPop 0.6s ease; }
+@keyframes enhCardPop { 0%{opacity:0;transform:scale(0.3)} 60%{transform:scale(1.1)} 100%{opacity:1;transform:scale(1)} }
+.enh-card .emoji { font-size:52px; }
+.enh-card .name { font-size:14px; font-weight:700; }
+.enh-stars-row { font-size:20px; color:var(--gold); animation:enhStarPop 0.5s ease 0.3s both; }
+@keyframes enhStarPop { 0%{opacity:0;transform:scale(0)} 60%{transform:scale(1.4)} 100%{opacity:1;transform:scale(1)} }
+.enh-arrow { font-size:24px; color:var(--gold); animation:enhArrowBounce 1s ease infinite; }
+@keyframes enhArrowBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+/* Multi enhance list */
+.enh-list { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.enh-list-item { display:flex; flex-direction:column; align-items:center; gap:4px; animation:enhCardPop 0.5s ease both; }
+.enh-list-item .mini-card { width:64px; padding:8px 4px; border-radius:10px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+.enh-list-item .mini-card .emoji { font-size:28px; }
+.enh-list-item .mini-card .name { font-size:9px; font-weight:600; }
+.enh-list-item .mini-stars { font-size:12px; color:var(--gold); }
+
+/* Multi draw results */
+.multi-draw-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; }
+.multi-draw-grid .draw-result-card { width:auto; height:auto; padding:8px 4px; }
+.multi-draw-grid .draw-result-card .emoji { font-size:28px; }
+.multi-draw-grid .draw-result-card .name { font-size:9px; }
+
+/* Synth animation */
+@keyframes synthMerge { 0%{transform:translateX(0)} 100%{transform:translateX(var(--merge-x)) translateY(var(--merge-y)) scale(0)} }
+@keyframes synthReveal { 0%{transform:scale(0);opacity:0} 50%{transform:scale(1.3);opacity:1} 100%{transform:scale(1)} }
+
+/* Exit button */
+.exit-btn { position:absolute; top:6px; right:6px; font-size:11px; cursor:pointer; z-index:50; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#ccc; padding:4px 10px; border-radius:6px; }
+.exit-btn:hover { background:rgba(255,255,255,0.2); color:#fff; }
+
+/* Dev panel */
+.dev-toggle { position:absolute; top:6px; left:6px; font-size:16px; cursor:pointer; z-index:50; opacity:0.5; background:none; border:none; color:var(--text); }
+.dev-panel { position:absolute; top:48px; left:0; right:0; background:rgba(0,0,0,0.95); padding:12px; z-index:200; display:none; max-height:60vh; overflow-y:auto; }
+.dev-panel.active { display:block; }
+.dev-panel h4 { color:var(--accent); margin-bottom:8px; font-size:13px; }
+.dev-panel .dev-row { display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; }
+.dev-panel .dev-row .btn { font-size:10px; padding:4px 8px; }
+
+/* Canvas for particles */
+#particle-canvas { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:150; }
+
+/* Pet detail popup */
+.pet-detail { text-align:center; }
+.pet-detail .big-emoji { font-size:64px; margin:10px 0; }
+.pet-detail .stat-bar { display:flex; align-items:center; gap:8px; margin:4px 0; font-size:12px; }
+.pet-detail .stat-bar .bar { flex:1; height:6px; background:var(--bg-surface); border-radius:3px; overflow:hidden; }
+.pet-detail .stat-bar .bar .fill { height:100%; background:var(--accent); border-radius:3px; }
+.pet-detail .action-btns { display:flex; gap:8px; margin-top:12px; justify-content:center; flex-wrap:wrap; }
+
+/* Empty state */
+.empty-state { text-align:center; padding:40px 20px; color:var(--text-sub); font-size:13px; }
+
+/* Scrollable inner */
+.scroll-inner { flex:1; min-height:0; overflow-y:auto; }
+</style>
+</head>
+<body>
+<div id="game-frame">
+  <button class="exit-btn" onclick="if(window.parent!==window){window.parent.postMessage('exit','*')}">종료하기</button>
+  <button class="dev-toggle" onclick="toggleDev()">&#9881;</button>
+  <div class="dev-panel" id="devPanel">
+    <h4>Developer Panel</h4>
+    <div class="dev-row">
+      <button class="btn btn-sm btn-sub" onclick="addResource('soulFragments',1000)">Soul+1000</button>
+      <button class="btn btn-sm btn-sub" onclick="addResource('rubies',5000)">Ruby+5000</button>
+      <button class="btn btn-sm btn-sub" onclick="addResource('gold',50000)">Gold+50K</button>
+      <button class="btn btn-sm btn-sub" onclick="addResource('petFood',500)">Food+500</button>
+    </div>
+    <div class="dev-row">
+      <button class="btn btn-sm btn-primary" onclick="devResetData()">Reset Data</button>
+      <button class="btn btn-sm btn-gold" onclick="devSetPity(49)">Pity=49</button>
+      <button class="btn btn-sm btn-gold" onclick="devUnlockAll()">Unlock All Pets</button>
+    </div>
+  </div>
+
+  <div class="top-bar">
+    <span class="title" id="screenTitle">Pet Draw</span>
+    <div class="resources" id="resourceBar"></div>
+  </div>
+
+  <div class="main-content" id="mainContent">
+    <!-- Draw Screen -->
+    <div class="screen" id="screen-draw">
+      <div class="draw-banner" id="drawBanner">
+        <span style="font-size:60px">&#129300;</span>
+        <span class="sparkle" style="top:10%;left:15%;animation-delay:0s">&#10024;</span>
+        <span class="sparkle" style="top:20%;right:20%;animation-delay:0.7s">&#10024;</span>
+        <span class="sparkle" style="bottom:15%;left:30%;animation-delay:1.4s">&#10024;</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-sub);text-align:center">Pity: <span id="pityText">0/50</span></div>
+      <div class="pity-bar"><div class="fill" id="pityFill" style="width:0%"></div></div>
+      <div class="prob-table">
+        <span class="grade-text-1">C 50%</span>
+        <span class="grade-text-2">B 30%</span>
+        <span class="grade-text-3">A 13%</span>
+        <span class="grade-text-4">S 7%</span>
+      </div>
+      <div class="draw-buttons">
+        <button class="btn btn-primary" onclick="doDraw(1)">1x Draw<br><span style="font-size:10px">Soul 50 / Ruby 100</span></button>
+        <button class="btn btn-gold" onclick="doDraw(10)">10x Draw<br><span style="font-size:10px">Soul 500 / Ruby 900</span></button>
+      </div>
+      <div style="text-align:center;font-size:11px;color:var(--text-sub);margin-top:4px">Total Draws: <span id="totalDrawsText">0</span></div>
+    </div>
+
+    <!-- Pet List Screen -->
+    <div class="screen" id="screen-pets">
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px">Equipped</div>
+      <div class="equip-slots" id="equipSlots"></div>
+      <div class="sub-nav">
+        <button class="tab-btn active" onclick="showPetSub('list')">List</button>
+        <button class="tab-btn" onclick="showPetSub('synth')">Synthesis</button>
+        <button class="tab-btn" onclick="showPetSub('craft')">Craft</button>
+        <button class="tab-btn" onclick="showPetSub('exchange')">Exchange</button>
+      </div>
+      <div id="petSubContent"></div>
+    </div>
+
+    <!-- Other nav placeholder screens -->
+    <div class="screen" id="screen-growth">
+      <div class="empty-state">Growth System<br>(Not part of Pet prototype)</div>
+    </div>
+    <div class="screen" id="screen-adventure">
+      <div class="empty-state">Adventure System<br>(Not part of Pet prototype)</div>
+    </div>
+    <div class="screen" id="screen-dungeon">
+      <div class="empty-state">Dungeon System<br>(Not part of Pet prototype)</div>
+    </div>
+  </div>
+
+  <canvas id="particle-canvas"></canvas>
+  <div id="overlay" onclick="closeOverlayBg(event)">
+    <div class="popup" id="popupContent"></div>
+  </div>
+  <div id="toast-container"></div>
+
+  <div id="bottom-nav">
+    <div class="nav-item" onclick="switchNav('draw')"><span class="nav-icon">&#128142;</span>Shop</div>
+    <div class="nav-item" onclick="switchNav('growth')"><span class="nav-icon">&#128200;</span>Growth</div>
+    <div class="nav-item" onclick="switchNav('pets')"><span class="nav-icon">&#128062;</span>My Info</div>
+    <div class="nav-item" onclick="switchNav('adventure')"><span class="nav-icon">&#9876;</span>Adventure</div>
+    <div class="nav-item" onclick="switchNav('dungeon')"><span class="nav-icon">&#128293;</span>Dungeon</div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA DEFINITIONS
+// ============================================================
+const GRADE_NAMES = { 1:'C', 2:'B', 3:'A', 4:'S', 5:'SS' };
+const GRADE_COLORS = { 1:'var(--grade-c)', 2:'var(--grade-b)', 3:'var(--grade-a)', 4:'var(--grade-s)', 5:'var(--grade-ss)' };
+const MAX_ENHANCE = { 1:0, 2:2, 3:2, 4:2, 5:2 };
+const SYNTH_REQ = { 1:4, 2:3, 3:2 }; // grade -> count needed
+const SYNTH_FOOD_BONUS = { 1:20, 2:40, 3:80 };
+const DRAW_PROB = [ { grade:1, weight:50 }, { grade:2, weight:30 }, { grade:3, weight:13 }, { grade:4, weight:7 } ]; // SS는 뽑기 불가
+const INVENTORY_MAX = 100;
+
+// 스탯 타입 매핑
+const STAT_TYPE_NAMES = { 102:'공격력', 104:'체력', 106:'치명률', 107:'방어력', 108:'회피율' };
+// 액티브 스킬 타입
+const ACTIVE_TYPE_NAMES = { 1:'공격', 2:'디버프', 3:'회복', 4:'버프', 5:'보호' };
+// 패시브 능력 타입
+const PASSIVE_TYPE_NAMES = { 1:'전투 효과', 2:'스탯 강화' };
+
+const PET_DB = [
+  // C grade (grade 1) - 5 pets
+  { id:102, emoji:'&#128049;', nameKr:'뮤', grade:1, statTypes:[102,104], statValues:[0.02,0.01], activeSkill:7102, passiveSkill:0 },
+  { id:104, emoji:'&#128054;', nameKr:'코코', grade:1, statTypes:[107,108], statValues:[0.02,0.01], activeSkill:7104, passiveSkill:0 },
+  { id:106, emoji:'&#128048;', nameKr:'피피', grade:1, statTypes:[102,107], statValues:[0.02,0.01], activeSkill:7106, passiveSkill:0 },
+  { id:108, emoji:'&#128059;', nameKr:'루루', grade:1, statTypes:[108,104], statValues:[0.02,0.01], activeSkill:7108, passiveSkill:0 },
+  { id:111, emoji:'&#128056;', nameKr:'또또', grade:1, statTypes:[104,106], statValues:[0.02,0.01], activeSkill:7111, passiveSkill:0 },
+  // B grade (grade 2) - 6 pets
+  { id:101, emoji:'&#128058;', nameKr:'쉐도우', grade:2, statTypes:[102,104], statValues:[0.025,0.015], activeSkill:7101, passiveSkill:8201 },
+  { id:103, emoji:'&#129418;', nameKr:'미스틱', grade:2, statTypes:[107,108], statValues:[0.025,0.015], activeSkill:7103, passiveSkill:8202 },
+  { id:105, emoji:'&#128060;', nameKr:'가디언', grade:2, statTypes:[102,107], statValues:[0.025,0.015], activeSkill:7105, passiveSkill:8203 },
+  { id:107, emoji:'&#128047;', nameKr:'스틸러', grade:2, statTypes:[108,104], statValues:[0.025,0.015], activeSkill:7107, passiveSkill:8204 },
+  { id:109, emoji:'&#128038;', nameKr:'레인저', grade:2, statTypes:[104,106], statValues:[0.025,0.015], activeSkill:7109, passiveSkill:8205 },
+  { id:110, emoji:'&#128063;', nameKr:'스파크', grade:2, statTypes:[104,102], statValues:[0.025,0.015], activeSkill:7110, passiveSkill:8206 },
+  // A grade (grade 3) - 10 pets
+  { id:201, emoji:'&#129409;', nameKr:'라이라', grade:3, statTypes:[102,104], statValues:[0.03,0.02], activeSkill:7201, passiveSkill:8201 },
+  { id:202, emoji:'&#129419;', nameKr:'세레나', grade:3, statTypes:[107,108], statValues:[0.03,0.02], activeSkill:7202, passiveSkill:8202 },
+  { id:203, emoji:'&#128052;', nameKr:'아벨', grade:3, statTypes:[102,107], statValues:[0.03,0.02], activeSkill:7203, passiveSkill:8203 },
+  { id:204, emoji:'&#128050;', nameKr:'카이', grade:3, statTypes:[108,104], statValues:[0.03,0.02], activeSkill:7204, passiveSkill:8204 },
+  { id:205, emoji:'&#127769;', nameKr:'루나', grade:3, statTypes:[104,106], statValues:[0.03,0.02], activeSkill:7205, passiveSkill:8205 },
+  { id:206, emoji:'&#128168;', nameKr:'제피르', grade:3, statTypes:[104,102], statValues:[0.03,0.02], activeSkill:7206, passiveSkill:8206 },
+  { id:207, emoji:'&#11088;', nameKr:'노바', grade:3, statTypes:[102,104], statValues:[0.03,0.02], activeSkill:7207, passiveSkill:8207 },
+  { id:208, emoji:'&#127754;', nameKr:'미라주', grade:3, statTypes:[107,108], statValues:[0.03,0.02], activeSkill:7208, passiveSkill:8208 },
+  { id:209, emoji:'&#127752;', nameKr:'오로라', grade:3, statTypes:[102,107], statValues:[0.03,0.02], activeSkill:7209, passiveSkill:8209 },
+  { id:210, emoji:'&#129704;', nameKr:'테라', grade:3, statTypes:[108,104], statValues:[0.03,0.02], activeSkill:7210, passiveSkill:8210 },
+  // S grade (grade 4) - 10 pets
+  { id:301, emoji:'&#128058;', nameKr:'라이칸', grade:4, statTypes:[104,106], statValues:[0.036,0.025], activeSkill:7301, passiveSkill:8301 },
+  { id:302, emoji:'&#128293;', nameKr:'포에닉스', grade:4, statTypes:[104,102], statValues:[0.036,0.025], activeSkill:7302, passiveSkill:8302 },
+  { id:303, emoji:'&#129413;', nameKr:'그리폰', grade:4, statTypes:[102,104], statValues:[0.036,0.025], activeSkill:7303, passiveSkill:8303 },
+  { id:304, emoji:'&#129417;', nameKr:'나이트호크', grade:4, statTypes:[107,108], statValues:[0.036,0.025], activeSkill:7304, passiveSkill:8304 },
+  { id:305, emoji:'&#9876;', nameKr:'아이언골렘', grade:4, statTypes:[102,107], statValues:[0.036,0.025], activeSkill:7305, passiveSkill:8305 },
+  { id:306, emoji:'&#128481;', nameKr:'섀도팡', grade:4, statTypes:[108,104], statValues:[0.036,0.025], activeSkill:7306, passiveSkill:8306 },
+  { id:307, emoji:'&#129482;', nameKr:'프로스트', grade:4, statTypes:[104,106], statValues:[0.036,0.025], activeSkill:7307, passiveSkill:8307 },
+  { id:308, emoji:'&#127786;', nameKr:'윈드워커', grade:4, statTypes:[104,102], statValues:[0.036,0.025], activeSkill:7308, passiveSkill:8308 },
+  { id:407, emoji:'&#128128;', nameKr:'소울이터', grade:4, statTypes:[102,104], statValues:[0.036,0.025], activeSkill:7407, passiveSkill:8407 },
+  { id:408, emoji:'&#128737;', nameKr:'에테르가드', grade:4, statTypes:[107,108], statValues:[0.036,0.025], activeSkill:7408, passiveSkill:8408 },
+  // SS grade (grade 5) - 13 pets (6 craftable + 7 non-craft) — 뽑기로 획득 불가
+  { id:309, emoji:'&#128009;', nameKr:'드래곤킹', grade:5, statTypes:[102,107], statValues:[0.05,0.03], activeSkill:7309, passiveSkill:8309, craftable:true },
+  { id:401, emoji:'&#9889;', nameKr:'스톰워든', grade:5, statTypes:[108,104], statValues:[0.05,0.03], activeSkill:7401, passiveSkill:8401, craftable:true },
+  { id:402, emoji:'&#10024;', nameKr:'아크메이지', grade:5, statTypes:[104,106], statValues:[0.05,0.03], activeSkill:7402, passiveSkill:8402, craftable:true },
+  { id:403, emoji:'&#129418;', nameKr:'세이지폭스', grade:5, statTypes:[104,102], statValues:[0.05,0.03], activeSkill:7403, passiveSkill:8403, craftable:true },
+  { id:404, emoji:'&#128081;', nameKr:'에테르킹', grade:5, statTypes:[102,104], statValues:[0.05,0.03], activeSkill:7404, passiveSkill:8404, craftable:true },
+  { id:405, emoji:'&#128013;', nameKr:'하이드라', grade:5, statTypes:[107,108], statValues:[0.05,0.03], activeSkill:7405, passiveSkill:8405, craftable:true },
+  { id:406, emoji:'&#127775;', nameKr:'셀레스티얼', grade:5, statTypes:[102,107], statValues:[0.05,0.03], activeSkill:7406, passiveSkill:8406 },
+  { id:501, emoji:'&#127761;', nameKr:'보이드로드', grade:5, statTypes:[108,104], statValues:[0.05,0.03], activeSkill:7501, passiveSkill:8501 },
+  { id:502, emoji:'&#9763;', nameKr:'라그나로크', grade:5, statTypes:[104,106], statValues:[0.05,0.03], activeSkill:7502, passiveSkill:8502 },
+  { id:503, emoji:'&#128124;', nameKr:'세라핌', grade:5, statTypes:[104,102], statValues:[0.05,0.03], activeSkill:7503, passiveSkill:8503 },
+  { id:504, emoji:'&#128011;', nameKr:'리바이어던', grade:5, statTypes:[102,104], statValues:[0.05,0.03], activeSkill:7504, passiveSkill:8504 },
+  { id:505, emoji:'&#127968;', nameKr:'펜리르', grade:5, statTypes:[107,108], statValues:[0.05,0.03], activeSkill:7505, passiveSkill:8505 },
+  { id:506, emoji:'&#127744;', nameKr:'티폰', grade:5, statTypes:[102,107], statValues:[0.05,0.03], activeSkill:7506, passiveSkill:8506 },
+];
+
+// 액티브 스킬 DB (주요 정보만)
+const ACTIVE_SKILL_DB = {
+  7101:{name:'그림자 일격',tag:1,cd:[9,8,7,6,5]}, 7102:{name:'힐링 퍼',tag:3,cd:[10,9,8,7,6]},
+  7103:{name:'미스틱 빔',tag:1,cd:[10,9,8,7,6]}, 7104:{name:'보호막',tag:5,cd:[10,9,8,7,6]},
+  7105:{name:'대지 강타',tag:1,cd:[9,8,7,6,5]}, 7106:{name:'독 가시',tag:2,cd:[10,9,8,7,6]},
+  7107:{name:'질풍 참격',tag:1,cd:[9,8,7,6,5]}, 7108:{name:'치유의 숨결',tag:3,cd:[10,9,8,7,6]},
+  7109:{name:'관통 화살',tag:1,cd:[9,8,7,6,5]}, 7110:{name:'번개 방전',tag:1,cd:[10,9,8,7,6]},
+  7111:{name:'꼬리 휘두르기',tag:1,cd:[10,9,8,7,6]},
+  7201:{name:'화염 돌진',tag:1,cd:[8,7,6,5,4]}, 7202:{name:'빙결 파동',tag:2,cd:[9,8,7,6,5]},
+  7203:{name:'폭풍 가르기',tag:1,cd:[8,7,6,5,4]}, 7204:{name:'암흑 연격',tag:1,cd:[9,8,7,6,5]},
+  7205:{name:'달빛 치유',tag:3,cd:[9,8,7,6,5]}, 7206:{name:'질풍 절단',tag:1,cd:[8,7,6,5,4]},
+  7207:{name:'별빛 폭발',tag:1,cd:[8,7,6,5,4]}, 7208:{name:'환영 투사',tag:2,cd:[9,8,7,6,5]},
+  7209:{name:'극광 보호',tag:5,cd:[9,8,7,6,5]}, 7210:{name:'지진 강타',tag:1,cd:[8,7,6,5,4]},
+  7301:{name:'늑대왕 포효',tag:4,cd:[7,6,5,4,3]}, 7302:{name:'불사조 폭염',tag:1,cd:[7,6,5,4,3]},
+  7303:{name:'그리폰 돌진',tag:1,cd:[7,6,5,4,3]}, 7304:{name:'암습',tag:1,cd:[7,6,5,4,3]},
+  7305:{name:'철벽 방어',tag:5,cd:[8,7,6,5,4]}, 7306:{name:'그림자 송곳니',tag:1,cd:[7,6,5,4,3]},
+  7307:{name:'빙하 감옥',tag:2,cd:[8,7,6,5,4]}, 7308:{name:'바람길 가르기',tag:1,cd:[7,6,5,4,3]},
+  7407:{name:'영혼 포식',tag:1,cd:[7,6,5,4,3]}, 7408:{name:'에테르 장벽',tag:5,cd:[8,7,6,5,4]},
+  7309:{name:'용왕의 숨결',tag:1,cd:[6,5,4,3,2]}, 7401:{name:'폭풍 심판',tag:1,cd:[6,5,4,3,2]},
+  7402:{name:'아크 매직',tag:1,cd:[6,5,4,3,2]}, 7403:{name:'현자의 주술',tag:4,cd:[6,5,4,3,2]},
+  7404:{name:'에테르 지배',tag:1,cd:[6,5,4,3,2]}, 7405:{name:'하이드라 맹독',tag:2,cd:[6,5,4,3,2]},
+  7406:{name:'천상의 빛',tag:3,cd:[6,5,4,3,2]}, 7501:{name:'공허 침식',tag:2,cd:[6,5,4,3,2]},
+  7502:{name:'종말의 불꽃',tag:1,cd:[6,5,4,3,2]}, 7503:{name:'천사의 축복',tag:3,cd:[6,5,4,3,2]},
+  7504:{name:'심해 격류',tag:1,cd:[6,5,4,3,2]}, 7505:{name:'펜리르의 이빨',tag:1,cd:[6,5,4,3,2]},
+  7506:{name:'태풍 소환',tag:1,cd:[6,5,4,3,2]},
+};
+
+// 패시브 스킬 DB
+const PASSIVE_SKILL_DB = {
+  0:{name:'없음',type:0,desc:'패시브 없음'},
+  8201:{name:'스탯 강화 I',type:2,desc:'주 스탯 +5% 증가'},
+  8202:{name:'전투 감각',type:1,desc:'전투 시작 시 공격력 +3%'},
+  8203:{name:'철벽 의지',type:1,desc:'피해 감소 +2%'},
+  8204:{name:'스탯 강화 II',type:2,desc:'보조 스탯 +5% 증가'},
+  8205:{name:'속도 강화',type:2,desc:'회피율 +3% 증가'},
+  8206:{name:'생명력 강화',type:2,desc:'체력 +5% 증가'},
+  8207:{name:'연쇄 타격',type:1,desc:'추가 연속 공격 확률 +5%'},
+  8208:{name:'마법 증폭',type:1,desc:'스킬 피해 +4% 증가'},
+  8209:{name:'수호 본능',type:1,desc:'아군 피해 감소 +3%'},
+  8210:{name:'대지의 축복',type:2,desc:'전 스탯 +2% 증가'},
+  8301:{name:'팩 리더',type:1,desc:'아군 전체 공격력 +4%'},
+  8302:{name:'불사의 날개',type:1,desc:'치명타 피해 +10%'},
+  8303:{name:'그리폰 돌격',type:1,desc:'첫 공격 피해 +15%'},
+  8304:{name:'암살자 본능',type:1,desc:'치명률 +8%'},
+  8305:{name:'강철 의지',type:2,desc:'방어력 +10% 증가'},
+  8306:{name:'그림자 은신',type:1,desc:'회피율 +10%'},
+  8307:{name:'빙결 저항',type:1,desc:'상태이상 저항 +10%'},
+  8308:{name:'질풍 가호',type:1,desc:'이동속도 +8%'},
+  8407:{name:'영혼 흡수',type:1,desc:'공격 시 HP 3% 회복'},
+  8408:{name:'에테르 보호',type:2,desc:'받는 피해 -8%'},
+  8309:{name:'용의 위엄',type:1,desc:'전체 스탯 +5%, 적 공격력 -3%'},
+  8401:{name:'폭풍의 눈',type:1,desc:'스킬 쿨다운 -1턴'},
+  8402:{name:'아크 마나',type:1,desc:'스킬 피해 +12%'},
+  8403:{name:'현자의 통찰',type:1,desc:'치명률 +12%, 회피 +5%'},
+  8404:{name:'에테르 군주',type:1,desc:'전체 스탯 +6%'},
+  8405:{name:'맹독 재생',type:1,desc:'매 턴 HP 5% 회복'},
+  8406:{name:'천상의 축복',type:1,desc:'아군 전체 HP +8%'},
+  8501:{name:'공허 잠식',type:1,desc:'적 방어력 -8%'},
+  8502:{name:'종말의 불꽃',type:1,desc:'HP 30% 이하 시 공격력 +20%'},
+  8503:{name:'천사의 은총',type:1,desc:'전투 불능 1회 방지'},
+  8504:{name:'심해 압력',type:1,desc:'적 전체 스탯 -3%'},
+  8505:{name:'늑대의 직감',type:1,desc:'치명률 +15%'},
+  8506:{name:'태풍 장벽',type:1,desc:'받는 피해 -10%, 회피 +5%'},
+};
+
+const CRAFT_RECIPES = [
+  { ssId:309, name:'DragonKing', nameKr:'드래곤킹', emoji:'&#128009;', materials:[301,302] },
+  { ssId:401, name:'StormWarden', nameKr:'스톰워든', emoji:'&#9889;', materials:[303,304] },
+  { ssId:402, name:'ArchMage', nameKr:'아크메이지', emoji:'&#10024;', materials:[305,306] },
+  { ssId:403, name:'SageFox', nameKr:'세이지폭스', emoji:'&#129418;', materials:[307,308] },
+  { ssId:404, name:'EtherKing', nameKr:'에테르킹', emoji:'&#128081;', materials:[407,408] },
+  { ssId:405, name:'Hydra', nameKr:'하이드라', emoji:'&#128013;', materials:[301,305] },
+];
+
+const EXCHANGE_LIST = [
+  { petId:301, cost:50 },
+  { petId:302, cost:55 },
+  { petId:303, cost:50 },
+  { petId:304, cost:55 },
+  { petId:305, cost:60 },
+  { petId:306, cost:55 },
+  { petId:307, cost:50 },
+  { petId:308, cost:55 },
+  { petId:407, cost:60 },
+  { petId:408, cost:60 },
+];
+
+function getPetInfo(petId) { return PET_DB.find(p => p.id === petId); }
+function getPetsByGrade(grade) { return PET_DB.filter(p => p.grade === grade); }
+function enhStars(count) { return count > 0 ? '★'.repeat(count) : ''; }
+
+// ============================================================
+// STATE
+// ============================================================
+const STORAGE_KEY = 'pet_system_v1_prototype';
+
+function getDefaultState() {
+  return {
+    resources: { soulFragments:5000, rubies:10000, gold:50000, petFood:500 },
+    inventory: [],
+    equipped: [null, null],
+    pityCounter: 0,
+    totalDraws: 0,
+    nextUid: 1,
+  };
+}
+
+let S = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      return { ...getDefaultState(), ...saved, resources: { ...getDefaultState().resources, ...(saved.resources||{}) } };
+    }
+  } catch(e) { console.warn('Load failed', e); }
+  return getDefaultState();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch(e) {}
+}
+
+// ============================================================
+// GAME LOGIC
+// ============================================================
+
+// --- Toast ---
+function toast(msg) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+
+// --- Navigation ---
+let currentScreen = 'draw';
+let currentPetSub = 'list';
+
+function switchNav(screen) {
+  currentScreen = screen;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + screen);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('#bottom-nav .nav-item').forEach((n, i) => {
+    const screens = ['draw','growth','pets','adventure','dungeon'];
+    n.classList.toggle('active', screens[i] === screen);
+  });
+  const titles = { draw:'Pet Draw', growth:'Growth', pets:'My Pets', adventure:'Adventure', dungeon:'Dungeon' };
+  document.getElementById('screenTitle').textContent = titles[screen] || '';
+  if (screen === 'pets') { showPetSub(currentPetSub); }
+  renderResources();
+}
+
+function showPetSub(sub) {
+  currentPetSub = sub;
+  const tabMap = { 'list':'List', 'synth':'Synthesis', 'craft':'Craft', 'exchange':'Exchange' };
+  document.querySelectorAll('#screen-pets .sub-nav .tab-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent === tabMap[sub]);
+  });
+  const map = { list: renderPetList, synth: renderSynth, craft: renderCraft, exchange: renderExchange };
+  if (map[sub]) map[sub]();
+  renderEquipSlots();
+}
+
+// --- Overlay / Popup ---
+function showOverlay(html) {
+  document.getElementById('popupContent').innerHTML = html;
+  document.getElementById('overlay').classList.add('active');
+}
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('active');
+}
+function closeOverlayBg(e) {
+  if (e.target === document.getElementById('overlay')) closeOverlay();
+}
+
+// --- Dev Panel ---
+function toggleDev() {
+  document.getElementById('devPanel').classList.toggle('active');
+}
+function addResource(key, amt) {
+  S.resources[key] = (S.resources[key]||0) + amt;
+  saveState(); renderResources();
+  toast(key + ' +' + amt);
+}
+function devResetData() {
+  S = getDefaultState();
+  saveState(); renderAll();
+  toast('Data Reset!');
+}
+function devSetPity(v) {
+  S.pityCounter = v;
+  saveState(); renderDrawScreen();
+  toast('Pity set to ' + v);
+}
+function devUnlockAll() {
+  PET_DB.forEach(p => {
+    const has = S.inventory.find(i => i.petId === p.id);
+    if (!has) {
+      S.inventory.push({ uid: S.nextUid++, petId: p.id, enhance:0 });
+    }
+  });
+  saveState(); renderAll();
+  toast('All pets unlocked!');
+}
+
+// --- Draw System ---
+function rollGrade(isPity) {
+  if (isPity) return 4; // S guaranteed at pity
+  const r = Math.random() * 100;
+  let acc = 0;
+  for (const p of DRAW_PROB) {
+    acc += p.weight;
+    if (r < acc) return p.grade;
+  }
+  return 1;
+}
+
+function rollPetFromGrade(grade) {
+  const pool = getPetsByGrade(grade);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function addPetToInventory(petInfo) {
+  // Check if already owned and not max enhanced → 자동 강화
+  const existing = S.inventory.find(i => {
+    const maxEnh = MAX_ENHANCE[petInfo.grade];
+    return i.petId === petInfo.id && i.enhance < maxEnh;
+  });
+  if (existing) {
+    existing.enhance++;
+    saveState();
+    return { type:'enhance', pet: existing, petInfo };
+  }
+  if (S.inventory.length >= INVENTORY_MAX) {
+    return { type:'full' };
+  }
+  const newPet = { uid: S.nextUid++, petId: petInfo.id, enhance:0 };
+  S.inventory.push(newPet);
+  saveState();
+  return { type:'new', pet: newPet, petInfo };
+}
+
+function doDraw(count) {
+  const soulCost = count === 1 ? 50 : 500;
+  const rubyCost = count === 1 ? 100 : 900;
+  // Try soul first, then ruby
+  let payType = '';
+  if (S.resources.soulFragments >= soulCost) {
+    S.resources.soulFragments -= soulCost;
+    payType = 'soul';
+  } else if (S.resources.rubies >= rubyCost) {
+    S.resources.rubies -= rubyCost;
+    payType = 'ruby';
+  } else {
+    toast('Not enough Soul Fragments or Rubies!');
+    return;
+  }
+  if (S.inventory.length >= INVENTORY_MAX) {
+    // Refund
+    if (payType === 'soul') S.resources.soulFragments += soulCost;
+    else S.resources.rubies += rubyCost;
+    toast('Inventory full! (Max ' + INVENTORY_MAX + ')');
+    return;
+  }
+
+  const results = [];
+  for (let i = 0; i < count; i++) {
+    S.pityCounter++;
+    S.totalDraws++;
+    const isPity = S.pityCounter >= 50;
+    const grade = rollGrade(isPity);
+    if (grade >= 4) S.pityCounter = 0; // Reset pity on S
+    const petInfo = rollPetFromGrade(grade);
+    const result = addPetToInventory(petInfo);
+    results.push({ grade, petInfo, result });
+  }
+  saveState();
+  showDrawResults(results, count);
+}
+
+function showDrawResults(results, count) {
+  let maxGrade = Math.max(...results.map(r => r.grade));
+  const enhResults = results.filter(r => r.result.type === 'enhance');
+  const hasEnhance = enhResults.length > 0;
+
+  // ── 1단계: 뽑기 결과 카드만 표시 ──
+  let html = '<button class="close-btn" onclick="closeOverlay()">&times;</button>';
+  html += '<h3>뽑기 결과!</h3>';
+  html += '<div class="draw-result-container">';
+
+  if (count === 1) {
+    const r = results[0];
+    const animClass = getDrawAnimClass(r.grade);
+    html += `<div class="draw-result-card grade-bg-${r.grade} grade-border-${r.grade} ${animClass}">`;
+    html += `<span class="emoji">${r.petInfo.emoji}</span>`;
+    html += `<span class="name grade-text-${r.grade}">${r.petInfo.nameKr}</span>`;
+    html += `<span class="grade">${GRADE_NAMES[r.grade]}</span>`;
+    if (r.result.type === 'full') html += `<span style="font-size:11px;color:var(--accent)">인벤토리 가득!</span>`;
+    html += '</div>';
+  } else {
+    html += '<div class="multi-draw-grid">';
+    results.forEach(r => {
+      html += `<div class="draw-result-card grade-bg-${r.grade} grade-border-${r.grade}">`;
+      html += `<span class="emoji">${r.petInfo.emoji}</span>`;
+      html += `<span class="name grade-text-${r.grade}">${r.petInfo.nameKr}</span>`;
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  // OK 버튼: 강화 대상이 있으면 2단계로, 없으면 닫기
+  if (hasEnhance) {
+    html += `<button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="showEnhanceScreen()" id="drawOkBtn">확인</button>`;
+    // 강화 데이터를 전역에 임시 저장
+    window._pendingEnhResults = enhResults;
+  } else {
+    html += `<button class="btn btn-sub" style="margin-top:12px;width:100%" onclick="closeOverlay()">확인</button>`;
+  }
+
+  showOverlay(html);
+
+  // S등급 연출
+  if (maxGrade >= 4) {
+    document.getElementById('game-frame').classList.add('shake');
+    spawnParticles('gold');
+    setTimeout(() => document.getElementById('game-frame').classList.remove('shake'), 400);
+  }
+
+  renderDrawScreen();
+  renderResources();
+}
+
+// ── 2단계: 강화 결과 별도 화면 ──
+function showEnhanceScreen(enhData) {
+  const enhResults = enhData || window._pendingEnhResults || [];
+  if (enhResults.length === 0) { closeOverlay(); return; }
+
+  let html = '<button class="close-btn" onclick="closeOverlay()">&times;</button>';
+  html += '<div class="enh-screen">';
+  html += '<div class="enh-arrow">⬆</div>';
+  html += '<h3>자동 강화!</h3>';
+
+  if (enhResults.length === 1) {
+    // 단일 강화: 큰 카드
+    const r = enhResults[0];
+    const info = r.petInfo;
+    const pet = r.result.pet;
+    const maxEnh = MAX_ENHANCE[info.grade];
+    html += '<div class="enh-card-wrap">';
+    html += `<div class="enh-card grade-bg-${info.grade} grade-border-${info.grade} glow-gold">`;
+    html += `<span class="emoji">${info.emoji}</span>`;
+    html += `<span class="name grade-text-${info.grade}">${info.nameKr}</span>`;
+    html += `<span class="grade">${GRADE_NAMES[info.grade]}</span>`;
+    html += '</div>';
+    html += `<div class="enh-stars-row">${enhStars(pet.enhance)}${'☆'.repeat(maxEnh - pet.enhance)}</div>`;
+    html += '</div>';
+  } else {
+    // 복수 강화: 리스트
+    html += '<div class="enh-list">';
+    enhResults.forEach((r, idx) => {
+      const info = r.petInfo;
+      const pet = r.result.pet;
+      const maxEnh = MAX_ENHANCE[info.grade];
+      html += `<div class="enh-list-item" style="animation-delay:${idx * 0.15}s">`;
+      html += `<div class="mini-card grade-bg-${info.grade} grade-border-${info.grade}">`;
+      html += `<span class="emoji">${info.emoji}</span>`;
+      html += `<span class="name grade-text-${info.grade}">${info.nameKr}</span>`;
+      html += '</div>';
+      html += `<div class="mini-stars">${enhStars(pet.enhance)}${'☆'.repeat(maxEnh - pet.enhance)}</div>`;
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  html += '</div>';
+  html += `<button class="btn btn-sub" style="margin-top:16px;width:100%" onclick="closeOverlay()">확인</button>`;
+
+  document.getElementById('popupContent').innerHTML = html;
+  spawnParticles('gold');
+  window._pendingEnhResults = null;
+}
+
+function getDrawAnimClass(grade) {
+  if (grade >= 5) return 'glow-red rainbow';
+  if (grade >= 4) return 'glow-gold';
+  if (grade >= 3) return 'glow-gold';
+  return '';
+}
+
+// --- Particle System ---
+function spawnParticles(type) {
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  const particles = [];
+  const count = type === 'rainbow' ? 80 : 50;
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: canvas.width/2 + (Math.random()-0.5)*100,
+      y: canvas.height/2 + (Math.random()-0.5)*100,
+      vx: (Math.random()-0.5)*8,
+      vy: (Math.random()-0.5)*8 - 3,
+      size: Math.random()*4+2,
+      life: 1,
+      color: type === 'rainbow'
+        ? `hsl(${Math.random()*360},100%,60%)`
+        : `hsl(${40+Math.random()*20},100%,${50+Math.random()*30}%)`,
+    });
+  }
+  let frame = 0;
+  function animate() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let alive = false;
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.15;
+      p.life -= 0.02;
+      if (p.life > 0) {
+        alive = true;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    if (alive && frame < 120) { frame++; requestAnimationFrame(animate); }
+    else { ctx.clearRect(0,0,canvas.width,canvas.height); }
+  }
+  animate();
+}
+
+// --- Equip ---
+function equipPet(uid, slot) {
+  // Unequip from any slot first
+  S.equipped = S.equipped.map(e => e === uid ? null : e);
+  S.equipped[slot] = uid;
+  saveState();
+  toast('Equipped to slot ' + (slot+1));
+}
+function unequipPet(uid) {
+  S.equipped = S.equipped.map(e => e === uid ? null : e);
+  saveState();
+  toast('Unequipped');
+}
+function isEquipped(uid) {
+  return S.equipped.includes(uid);
+}
+
+// --- Synthesis ---
+let synthState = { grade:1, selected:[] };
+
+function selectSynthGrade(grade) {
+  synthState = { grade, selected:[] };
+  renderSynth();
+}
+
+function toggleSynthMaterial(uid) {
+  const idx = synthState.selected.indexOf(uid);
+  const needed = SYNTH_REQ[synthState.grade];
+  if (idx >= 0) {
+    synthState.selected.splice(idx, 1);
+  } else {
+    if (synthState.selected.length >= needed) {
+      toast('Already selected ' + needed + ' pets');
+      return;
+    }
+    synthState.selected.push(uid);
+  }
+  renderSynth();
+}
+
+function doSynthesis() {
+  const grade = synthState.grade;
+  const needed = SYNTH_REQ[grade];
+  if (synthState.selected.length < needed) {
+    toast('Select ' + needed + ' max-enhanced pets');
+    return;
+  }
+  // Validate all are maxed enhance of correct grade
+  for (const uid of synthState.selected) {
+    const pet = S.inventory.find(p => p.uid === uid);
+    if (!pet) { toast('Invalid pet'); return; }
+    const info = getPetInfo(pet.petId);
+    if (info.grade !== grade) { toast('Wrong grade pet'); return; }
+    if (pet.enhance < MAX_ENHANCE[grade]) { toast(info.nameKr + ' 최대 강화 필요'); return; }
+    if (isEquipped(uid)) { toast(info.nameKr + ' is equipped!'); return; }
+  }
+  // Remove materials
+  synthState.selected.forEach(uid => {
+    const idx = S.inventory.findIndex(p => p.uid === uid);
+    if (idx >= 0) S.inventory.splice(idx, 1);
+    S.equipped = S.equipped.map(e => e === uid ? null : e);
+  });
+  // Roll result
+  const targetGrade = grade + 1;
+  const pool = getPetsByGrade(targetGrade);
+  const result = pool[Math.floor(Math.random() * pool.length)];
+  const addResult = addPetToInventory(result);
+  // Bonus food
+  const bonusFood = SYNTH_FOOD_BONUS[grade] || 0;
+  S.resources.petFood += bonusFood;
+  saveState();
+
+  // 1단계: 합성 결과 카드만 표시
+  let html = '<button class="close-btn" onclick="closeOverlay();showPetSub(\'synth\')">&times;</button>';
+  html += '<h3>합성 성공!</h3>';
+  html += '<div class="draw-result-container">';
+  html += `<div class="draw-result-card grade-bg-${targetGrade} grade-border-${targetGrade} glow-gold" style="animation:synthReveal .6s ease">`;
+  html += `<span class="emoji">${result.emoji}</span>`;
+  html += `<span class="name grade-text-${targetGrade}">${result.nameKr}</span>`;
+  html += `<span class="grade">${GRADE_NAMES[targetGrade]}</span>`;
+  html += '</div>';
+  if (bonusFood > 0) html += `<div style="font-size:12px;color:var(--gold);margin-top:8px">보너스: 먹이 +${bonusFood}</div>`;
+  html += '</div>';
+
+  if (addResult.type === 'enhance') {
+    // 강화 발생 → 확인 누르면 2단계 강화 화면으로
+    window._pendingEnhResults = [{ petInfo: result, result: addResult }];
+    html += `<button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="showEnhanceScreen()">확인</button>`;
+  } else {
+    html += `<button class="btn btn-sub" style="margin-top:12px;width:100%" onclick="closeOverlay();showPetSub('synth')">확인</button>`;
+  }
+  showOverlay(html);
+  spawnParticles('gold');
+  synthState.selected = [];
+  renderResources();
+}
+
+// --- Craft ---
+function doCraft(recipeIdx) {
+  const recipe = CRAFT_RECIPES[recipeIdx];
+  // Check materials: need max-enhanced S grade pets matching recipe.materials
+  const matPets = [];
+  const usedUids = [];
+  for (const matId of recipe.materials) {
+    const found = S.inventory.find(p => {
+      if (usedUids.includes(p.uid)) return false;
+      const info = getPetInfo(p.petId);
+      return p.petId === matId && info.grade === 4 && p.enhance >= MAX_ENHANCE[4] && !isEquipped(p.uid);
+    });
+    if (!found) {
+      const matInfo = getPetInfo(matId);
+      toast('Need max-enhanced ' + (matInfo ? matInfo.nameKr : 'S pet'));
+      return;
+    }
+    matPets.push(found);
+    usedUids.push(found.uid);
+  }
+  // Remove materials
+  matPets.forEach(mp => {
+    const idx = S.inventory.findIndex(p => p.uid === mp.uid);
+    if (idx >= 0) S.inventory.splice(idx, 1);
+  });
+  // Add SS pet (auto-enhance if duplicate)
+  const ssInfo = getPetInfo(recipe.ssId);
+  const addResult = addPetToInventory(ssInfo);
+  if (addResult.type === 'full') {
+    // Restore materials (rollback)
+    matPets.forEach(mp => S.inventory.push(mp));
+    saveState();
+    toast('인벤토리가 가득 찼습니다!');
+    return;
+  }
+
+  // 1단계: 제작 결과 카드만 표시
+  let html = '<button class="close-btn" onclick="closeOverlay();showPetSub(\'craft\')">&times;</button>';
+  html += '<h3>제작 완료!</h3>';
+  html += '<div class="draw-result-container">';
+  html += `<div class="draw-result-card grade-bg-5 grade-border-5 glow-red rainbow" style="animation:synthReveal .6s ease">`;
+  html += `<span class="emoji">${ssInfo.emoji}</span>`;
+  html += `<span class="name grade-text-5">${ssInfo.nameKr}</span>`;
+  html += `<span class="grade">SS</span>`;
+  html += '</div>';
+  html += '</div>';
+
+  if (addResult.type === 'enhance') {
+    window._pendingEnhResults = [{ petInfo: ssInfo, result: addResult }];
+    html += `<button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="showEnhanceScreen()">확인</button>`;
+  } else {
+    html += `<button class="btn btn-sub" style="margin-top:12px;width:100%" onclick="closeOverlay();showPetSub('craft')">확인</button>`;
+  }
+  showOverlay(html);
+  spawnParticles('rainbow');
+  renderResources();
+}
+
+// --- Exchange ---
+function doExchange(petId) {
+  const ex = EXCHANGE_LIST.find(e => e.petId === petId);
+  if (!ex) return;
+  if (S.resources.petFood < ex.cost) {
+    toast('Not enough Pet Food! Need ' + ex.cost);
+    return;
+  }
+  S.resources.petFood -= ex.cost;
+  const info = getPetInfo(petId);
+  const addResult = addPetToInventory(info);
+  if (addResult.type === 'full') {
+    // Rollback food cost
+    S.resources.petFood += ex.cost;
+    saveState();
+    toast('인벤토리가 가득 찼습니다!');
+    return;
+  }
+  if (addResult.type === 'enhance') {
+    // 교환소에서도 강화 화면 표시
+    showEnhanceScreen([{ petInfo: info, result: addResult }]);
+  } else {
+    toast(info.nameKr + ' 획득!');
+  }
+  renderExchange();
+  renderResources();
+}
+
+// --- Pet Stats Description (레벨 없음, 스탯은 % 기반) ---
+function getPetStatDesc(pet) {
+  const info = getPetInfo(pet.petId);
+  const enhMult = 1 + pet.enhance * 0.15; // 강화당 15% 증가
+  return info.statTypes.map((type, i) => ({
+    name: STAT_TYPE_NAMES[type] || ('스탯'+type),
+    value: +(info.statValues[i] * enhMult * 100).toFixed(2),
+  }));
+}
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+
+function renderResources() {
+  const r = S.resources;
+  document.getElementById('resourceBar').innerHTML =
+    `<span style="color:#c8a0ff">&#128142;${fmtNum(r.soulFragments)}</span>` +
+    `<span style="color:#ff6b8a">&#128142;${fmtNum(r.rubies)}</span>` +
+    `<span style="color:var(--gold)">&#9679;${fmtNum(r.gold)}</span>` +
+    `<span style="color:#8fbc8f">&#127860;${fmtNum(r.petFood)}</span>`;
+}
+
+function fmtNum(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 10000) return (n/1000).toFixed(1) + 'K';
+  return n.toLocaleString();
+}
+
+function renderDrawScreen() {
+  document.getElementById('pityText').textContent = S.pityCounter + '/50';
+  document.getElementById('pityFill').style.width = (S.pityCounter/50*100) + '%';
+  document.getElementById('totalDrawsText').textContent = S.totalDraws;
+}
+
+function renderEquipSlots() {
+  const el = document.getElementById('equipSlots');
+  let html = '';
+  for (let i = 0; i < 2; i++) {
+    const uid = S.equipped[i];
+    if (uid) {
+      const pet = S.inventory.find(p => p.uid === uid);
+      if (pet) {
+        const info = getPetInfo(pet.petId);
+        html += `<div class="equip-slot grade-bg-${info.grade} grade-border-${info.grade}" onclick="showPetDetail(${uid})">`;
+        html += `<span class="slot-label">Slot ${i+1}</span>`;
+        html += `<div style="text-align:center"><span style="font-size:28px">${info.emoji}</span><div style="font-size:10px">${info.nameKr} <span style="color:var(--gold)">${enhStars(pet.enhance)}</span></div></div>`;
+        html += '</div>';
+      } else {
+        S.equipped[i] = null;
+        html += emptySlot(i);
+      }
+    } else {
+      html += emptySlot(i);
+    }
+  }
+  el.innerHTML = html;
+}
+
+function emptySlot(i) {
+  return `<div class="equip-slot"><span class="slot-label">Slot ${i+1}</span>Empty</div>`;
+}
+
+function renderPetList() {
+  const el = document.getElementById('petSubContent');
+  if (S.inventory.length === 0) {
+    el.innerHTML = '<div class="empty-state">No pets yet.<br>Try drawing some!</div>';
+    return;
+  }
+  // Sort: grade desc, enhance desc
+  const sorted = [...S.inventory].sort((a,b) => {
+    const ga = getPetInfo(a.petId).grade, gb = getPetInfo(b.petId).grade;
+    if (gb !== ga) return gb - ga;
+    return b.enhance - a.enhance;
+  });
+  let html = `<div style="font-size:11px;color:var(--text-sub);margin-bottom:4px">Inventory: ${S.inventory.length}/${INVENTORY_MAX}</div>`;
+  html += '<div class="pet-grid">';
+  sorted.forEach(pet => {
+    const info = getPetInfo(pet.petId);
+    html += `<div class="pet-card grade-bg-${info.grade} grade-border-${info.grade}" onclick="showPetDetail(${pet.uid})">`;
+    if (isEquipped(pet.uid)) html += `<span class="equipped-mark">E</span>`;
+    if (pet.enhance > 0) html += `<span class="enhance-badge">${enhStars(pet.enhance)}</span>`;
+    html += `<span class="emoji" style="font-size:34px">${info.emoji}</span>`;
+    html += `<span class="info">${GRADE_NAMES[info.grade]}</span>`;
+    html += '</div>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function showPetDetail(uid) {
+  const pet = S.inventory.find(p => p.uid === uid);
+  if (!pet) { closeOverlay(); return; }
+  const info = getPetInfo(pet.petId);
+  const maxEnh = MAX_ENHANCE[info.grade];
+  const isMaxEnhance = pet.enhance >= maxEnh;
+  const equipped = isEquipped(uid);
+  const statDescs = getPetStatDesc(pet);
+  const activeSkill = ACTIVE_SKILL_DB[info.activeSkill];
+  const passiveSkill = PASSIVE_SKILL_DB[info.passiveSkill];
+
+  let html = '<button class="close-btn" onclick="closeOverlay()">&times;</button>';
+  html += '<div class="pet-detail">';
+  html += `<div class="big-emoji">${info.emoji}</div>`;
+  html += `<div class="grade-text-${info.grade}" style="font-size:18px;font-weight:700">${info.nameKr}</div>`;
+  html += `<div style="font-size:12px;color:var(--text-sub)">${GRADE_NAMES[info.grade]} Grade | <span style="color:var(--gold)">${enhStars(pet.enhance)}${'☆'.repeat(maxEnh - pet.enhance)}</span></div>`;
+
+  // 메인 스탯
+  html += '<div style="margin-top:12px;padding:10px;background:var(--bg-surface);border-radius:8px">';
+  html += '<div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;font-weight:600">📊 메인 스탯</div>';
+  statDescs.forEach(st => {
+    const maxVal = info.statValues[0] * (1 + maxEnh * 0.15) * 100;
+    const pct = Math.min(100, (st.value / maxVal) * 100);
+    html += `<div class="stat-bar"><span style="width:50px;font-size:11px">${st.name}</span><div class="bar"><div class="fill" style="width:${pct}%"></div></div><span style="width:46px;text-align:right;font-size:11px">+${st.value}%</span></div>`;
+  });
+  html += '</div>';
+
+  // 액티브 스킬
+  html += '<div style="margin-top:8px;padding:10px;background:var(--bg-surface);border-radius:8px">';
+  html += '<div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;font-weight:600">⚔️ 액티브 스킬</div>';
+  if (activeSkill) {
+    const tagName = ACTIVE_TYPE_NAMES[activeSkill.tag] || '기타';
+    const cd = activeSkill.cd[Math.min(pet.enhance, activeSkill.cd.length-1)];
+    html += `<div style="font-size:13px;font-weight:600;color:var(--gold)">${activeSkill.name}</div>`;
+    html += `<div style="font-size:11px;color:var(--text-sub);margin-top:2px">타입: <span style="color:var(--accent)">${tagName}</span> | 쿨다운: <span style="color:var(--gold)">${cd}턴</span></div>`;
+    if (pet.enhance < activeSkill.cd.length-1) {
+      const nextCd = activeSkill.cd[Math.min(pet.enhance+1, activeSkill.cd.length-1)];
+      html += `<div style="font-size:10px;color:var(--text-sub);margin-top:2px">다음 강화: 쿨다운 ${nextCd}턴</div>`;
+    }
+  } else {
+    html += '<div style="font-size:12px;color:var(--text-sub)">-</div>';
+  }
+  html += '</div>';
+
+  // 패시브 스킬
+  html += '<div style="margin-top:8px;padding:10px;background:var(--bg-surface);border-radius:8px">';
+  html += '<div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;font-weight:600">🛡️ 패시브 스킬</div>';
+  if (passiveSkill && passiveSkill.type > 0) {
+    const typeName = PASSIVE_TYPE_NAMES[passiveSkill.type] || '기타';
+    html += `<div style="font-size:13px;font-weight:600;color:#8fbc8f">${passiveSkill.name}</div>`;
+    html += `<div style="font-size:11px;color:var(--text-sub);margin-top:2px">분류: ${typeName}</div>`;
+    html += `<div style="font-size:11px;color:var(--text);margin-top:2px">${passiveSkill.desc}</div>`;
+  } else {
+    html += '<div style="font-size:12px;color:var(--text-sub)">패시브 없음 (B등급 이상부터 보유)</div>';
+  }
+  html += '</div>';
+
+  // Actions
+  html += '<div class="action-btns">';
+  if (!equipped) {
+    html += `<button class="btn btn-sm btn-primary" onclick="equipPet(${uid},0);showPetDetail(${uid});renderEquipSlots()">장착 S1</button>`;
+    html += `<button class="btn btn-sm btn-primary" onclick="equipPet(${uid},1);showPetDetail(${uid});renderEquipSlots()">장착 S2</button>`;
+  } else {
+    html += `<button class="btn btn-sm btn-sub" onclick="unequipPet(${uid});showPetDetail(${uid});renderEquipSlots()">해제</button>`;
+  }
+  html += '</div>';
+  html += '</div>';
+  showOverlay(html);
+}
+
+// --- Synthesis Render ---
+function renderSynth() {
+  const el = document.getElementById('petSubContent');
+  const grade = synthState.grade;
+  const needed = SYNTH_REQ[grade];
+  const targetGrade = grade + 1;
+
+  let html = '<div style="font-size:14px;font-weight:600;margin-bottom:8px">Synthesis</div>';
+  // Grade tabs
+  html += '<div class="sub-nav">';
+  [1,2,3].forEach(g => {
+    html += `<button class="tab-btn ${g===grade?'active':''}" onclick="selectSynthGrade(${g})">${GRADE_NAMES[g]}&rarr;${GRADE_NAMES[g+1]}</button>`;
+  });
+  html += '</div>';
+
+  html += `<div style="font-size:12px;color:var(--text-sub)">Select ${needed} max-enhanced ${GRADE_NAMES[grade]} pets:</div>`;
+
+  // Slots
+  html += '<div class="synth-area">';
+  for (let i = 0; i < needed; i++) {
+    const uid = synthState.selected[i];
+    if (uid) {
+      const pet = S.inventory.find(p => p.uid === uid);
+      const info = pet ? getPetInfo(pet.petId) : null;
+      html += `<div class="synth-slot filled grade-border-${grade}" onclick="toggleSynthMaterial(${uid})">${info?info.emoji:'?'}</div>`;
+    } else {
+      html += `<div class="synth-slot">+</div>`;
+    }
+  }
+  html += '<div class="synth-arrow">&rarr;</div>';
+  html += `<div class="synth-result grade-bg-${targetGrade} grade-border-${targetGrade}">?</div>`;
+  html += '</div>';
+
+  // Synth button
+  const canSynth = synthState.selected.length >= needed;
+  html += `<button class="btn btn-gold" style="width:100%" onclick="doSynthesis()" ${canSynth?'':'disabled'}>Synthesize (Bonus: Food +${SYNTH_FOOD_BONUS[grade]||0})</button>`;
+
+  // Available material pets
+  const available = S.inventory.filter(p => {
+    const info = getPetInfo(p.petId);
+    return info.grade === grade && p.enhance >= MAX_ENHANCE[grade] && !isEquipped(p.uid);
+  });
+
+  if (available.length === 0) {
+    html += `<div class="empty-state">No max-enhanced ${GRADE_NAMES[grade]} pets available</div>`;
+  } else {
+    html += '<div class="material-list">';
+    available.forEach(pet => {
+      const info = getPetInfo(pet.petId);
+      const selected = synthState.selected.includes(pet.uid);
+      html += `<div class="pet-card grade-bg-${info.grade} ${selected?'grade-border-5':'grade-border-'+info.grade}" onclick="toggleSynthMaterial(${pet.uid})" style="${selected?'opacity:1':'opacity:0.7'}">`;
+      html += `<span class="emoji">${info.emoji}</span>`;
+      html += `<span class="name">${info.nameKr}</span>`;
+      html += `<span class="info" style="color:var(--gold)">${enhStars(MAX_ENHANCE[info.grade])}</span>`;
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+
+// --- Craft Render ---
+let selectedCraftIdx = 0;
+
+function selectCraftRecipe(idx) {
+  selectedCraftIdx = idx;
+  renderCraft();
+}
+
+function renderCraft() {
+  const el = document.getElementById('petSubContent');
+  const recipe = CRAFT_RECIPES[selectedCraftIdx];
+  const ssInfo = getPetInfo(recipe.ssId);
+
+  // 재료 보유 확인
+  const usedUids = [];
+  const matStatus = recipe.materials.map(matId => {
+    const found = S.inventory.find(p => {
+      if (usedUids.includes(p.uid)) return false;
+      return p.petId === matId && p.enhance >= MAX_ENHANCE[4] && !isEquipped(p.uid);
+    });
+    if (found) usedUids.push(found.uid);
+    return { matId, info: getPetInfo(matId), has: !!found };
+  });
+  const canCraft = matStatus.every(m => m.has);
+
+  let html = '<div style="font-size:14px;font-weight:600;margin-bottom:8px">SS 펫 제작</div>';
+
+  // ── 상단: 제작대 ──
+  html += '<div style="padding:16px 10px;background:var(--bg-surface);border-radius:12px;margin-bottom:12px">';
+  // 결과 펫
+  html += '<div style="text-align:center;margin-bottom:10px">';
+  html += `<span style="font-size:40px">${ssInfo.emoji}</span>`;
+  html += `<div class="grade-text-5" style="font-weight:700;font-size:15px;margin-top:2px">${ssInfo.nameKr}</div>`;
+  html += '</div>';
+  // 수식: 재료1 + 재료2 = 결과
+  html += '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px">';
+  matStatus.forEach((m, mi) => {
+    const border = m.has ? 'border:2px solid var(--gold)' : 'border:2px dashed #555';
+    const opacity = m.has ? '1' : '0.4';
+    html += `<div style="width:64px;text-align:center;padding:8px 4px;border-radius:10px;background:var(--bg-card);${border};opacity:${opacity}">`;
+    html += `<div style="font-size:28px">${m.info.emoji}</div>`;
+    html += `<div style="font-size:9px;margin-top:2px;color:${m.has?'var(--gold)':'var(--accent)'}">${m.info.nameKr}</div>`;
+    html += `<div style="font-size:8px;color:var(--text-sub)">${m.has?'보유 ✓':'미보유'}</div>`;
+    html += '</div>';
+    if (mi < matStatus.length - 1) html += '<span style="font-size:20px;color:var(--text-sub)">+</span>';
+  });
+  html += '</div>';
+  // 제작 버튼
+  html += `<button class="btn ${canCraft?'btn-gold':'btn-sub'}" style="width:100%;padding:12px" onclick="doCraft(${selectedCraftIdx})" ${canCraft?'':'disabled'}>${canCraft?'제작하기':'재료 부족'}</button>`;
+  if (!canCraft) {
+    html += '<div style="font-size:10px;color:var(--text-sub);text-align:center;margin-top:6px">최대 강화(★★)된 S등급 재료 펫이 필요합니다</div>';
+  }
+  html += '</div>';
+
+  // ── 하단: 레시피 목록 ──
+  html += '<div style="font-size:12px;color:var(--text-sub);margin-bottom:6px">제작 가능 목록</div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">';
+  CRAFT_RECIPES.forEach((r, idx) => {
+    const rInfo = getPetInfo(r.ssId);
+    const isSelected = idx === selectedCraftIdx;
+    // 이 레시피 제작 가능 여부
+    const uids2 = [];
+    let ready = true;
+    r.materials.forEach(mid => {
+      const f = S.inventory.find(p => {
+        if (uids2.includes(p.uid)) return false;
+        return p.petId === mid && p.enhance >= MAX_ENHANCE[4] && !isEquipped(p.uid);
+      });
+      if (f) uids2.push(f.uid); else ready = false;
+    });
+    const borderStyle = isSelected ? 'border:2px solid var(--accent)' : ready ? 'border:1px solid var(--gold)' : 'border:1px solid #444';
+    html += `<div style="text-align:center;padding:8px 4px;border-radius:10px;background:var(--bg-card);${borderStyle};cursor:pointer" onclick="selectCraftRecipe(${idx})">`;
+    html += `<div style="font-size:24px">${rInfo.emoji}</div>`;
+    html += `<div style="font-size:10px;color:var(--text);margin-top:2px">${rInfo.nameKr}</div>`;
+    if (ready) html += '<div style="font-size:8px;color:var(--gold)">제작 가능</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  el.innerHTML = html;
+}
+
+// --- Exchange Render ---
+function renderExchange() {
+  const el = document.getElementById('petSubContent');
+  let html = '<div style="font-size:14px;font-weight:600;margin-bottom:8px">Exchange (Pet Food &rarr; S Pet)</div>';
+  html += `<div style="font-size:12px;color:var(--text-sub);margin-bottom:8px">Your Pet Food: <span style="color:var(--gold)">${S.resources.petFood}</span></div>`;
+  html += '<div class="exchange-list">';
+
+  EXCHANGE_LIST.forEach(ex => {
+    const info = getPetInfo(ex.petId);
+    const canBuy = S.resources.petFood >= ex.cost && S.inventory.length < INVENTORY_MAX;
+    html += '<div class="exchange-item">';
+    html += `<div style="display:flex;align-items:center;gap:8px">`;
+    html += `<span style="font-size:28px">${info.emoji}</span>`;
+    html += `<div><div class="grade-text-4" style="font-weight:600">${info.nameKr}</div><div style="font-size:11px;color:var(--text-sub)">S Grade</div></div>`;
+    html += '</div>';
+    html += `<button class="btn btn-sm ${canBuy?'btn-primary':'btn-sub'}" onclick="doExchange(${ex.petId})" ${canBuy?'':'disabled'}>Food ${ex.cost}</button>`;
+    html += '</div>';
+  });
+
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// --- Render All ---
+function renderAll() {
+  renderResources();
+  renderDrawScreen();
+  if (currentScreen === 'pets') {
+    renderEquipSlots();
+    showPetSub(currentPetSub);
+  }
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+(function init() {
+  switchNav('draw');
+  renderAll();
+})()
+
+</script>
+</body>
+</html>
